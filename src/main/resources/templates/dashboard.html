@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="id" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
-    <script src="https://cdn.tailwindcss.com"></script>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Dashboard Inventaris F&amp;B</title>
     <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/dashboard.css}">
 </head>
 <body>
 <div class="app-shell"><nav th:replace="~{fragments/nav :: sidebar}"></nav><header th:replace="~{fragments/manager-header :: managerHeader('dashboard')}"></header><main class="content">
@@ -31,7 +31,7 @@
             <li th:each="alert : ${alerts}">
                 <span class="badge" th:classappend="${alert.kind == 'LOW_STOCK' or alert.kind == 'EXPIRED' ? 'badge-danger' : 'badge-warning'}" th:text="${alert.kind}">LOW_STOCK</span>
                 <span th:text="${alert.message}">Pesan peringatan</span>
-                <form th:if="${alert.kind == 'LOW_STOCK'}" th:action="@{/alerts/low-stock-email}" method="post" class="mt-2"><input type="hidden" name="itemId" th:value="${alert.itemId}"><button class="button" type="submit">Kirim Email Peringatan</button></form>
+                <form th:if="${alert.kind == 'LOW_STOCK'}" th:action="@{/alerts/low-stock-email}" method="post" class="local-mt-2"><input type="hidden" name="itemId" th:value="${alert.itemId}"><button class="button" type="submit">Kirim Email Peringatan</button></form>
             </li>
         </ul>
     </section>

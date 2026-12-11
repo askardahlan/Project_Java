@@ -42,6 +42,12 @@
                 <td><span class="badge badge-safe" th:each="role : ${account.roles}" th:text="${role.name == 'ROLE_OPERATIONAL_MANAGER' ? 'Manajer Operasional' : (role.name == 'ROLE_SUPER_ADMIN' ? 'Super Admin' : (role.name == 'ROLE_HEAD_WAREHOUSE' ? 'Kepala Gudang' : (role.name == 'ROLE_PURCHASING' ? 'Purchasing' : (role.name == 'ROLE_CASHIER' ? 'Kasir' : role.name))))}">Role</span></td>
                 <td><span class="badge" th:classappend="${account.enabled ? 'badge-safe' : 'badge-danger'}" th:text="${account.enabled ? 'Aktif' : 'Nonaktif'}">Aktif</span></td>
                 <td>
+                    <form sec:authorize="hasRole('SUPER_ADMIN')" th:action="@{/users/{id}/password(id=${account.id})}" method="post" class="form-grid">
+                        <label>Password baru
+                            <input name="password" type="password" minlength="8" maxlength="72" autocomplete="new-password" placeholder="Minimal 8 karakter" required>
+                        </label>
+                        <button class="text-button" type="submit">Ubah Password</button>
+                    </form>
                     <span class="empty" th:if="${account.username == currentUsername}">Akun Anda</span>
                     <form th:unless="${account.username == currentUsername}" th:action="@{/users/{id}/delete(id=${account.id})}" method="post" onsubmit="return confirm('Hapus pengguna ini? Akun tersebut tidak dapat digunakan lagi.');">
                         <button class="text-button" type="submit">Hapus</button>

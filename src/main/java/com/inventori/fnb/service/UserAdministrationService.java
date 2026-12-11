@@ -66,4 +66,16 @@ public class UserAdministrationService {
         }
         users.delete(user);
     }
+
+    @Transactional
+    public void changePassword(Long userId, String rawPassword) {
+        if (rawPassword == null || rawPassword.length() < 8
+                || rawPassword.getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new IllegalArgumentException("Password harus minimal 8 karakter dan maksimal 72 byte.");
+        }
+        User user = users.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("Pengguna tidak ditemukan."));
+        user.updatePasswordHash(passwordEncoder.encode(rawPassword));
+        users.saveAndFlush(user);
+    }
 }

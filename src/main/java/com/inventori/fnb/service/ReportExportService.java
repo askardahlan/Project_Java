@@ -10,7 +10,10 @@ import com.lowagie.text.Paragraph;
 import com.lowagie.text.pdf.PdfPTable;
 import com.lowagie.text.pdf.PdfWriter;
 import com.opencsv.CSVWriter;
+import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
 import org.springframework.stereotype.Service;
+import org.thymeleaf.TemplateEngine;
+import org.thymeleaf.context.Context;
 import org.springframework.transaction.annotation.Transactional;
 import java.io.ByteArrayOutputStream;
 import java.io.OutputStreamWriter;
@@ -18,13 +21,20 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.Map;
 import java.util.List;
 
 @Service
 public class ReportExportService {
     private final StockMovementRepository movements;
     private final ItemBatchRepository batches;
-    public ReportExportService(StockMovementRepository movements, ItemBatchRepository batches) { this.movements = movements; this.batches = batches; }
+    private final TemplateEngine templateEngine;
+    public ReportExportService(StockMovementRepository movements, ItemBatchRepository batches, TemplateEngine templateEngine) {
+        this.movements = movements;
+        this.batches = batches;
+        this.templateEngine = templateEngine;
+    }
 
     @Transactional(readOnly = true)
     public List<BestSellerProjection> bestSellers(LocalDate startDate, LocalDate endDate) {
@@ -61,17 +71,32 @@ public class ReportExportService {
     @Transactional(readOnly = true)
     public byte[] bestSellerPdf(LocalDate startDate, LocalDate endDate) {
         var rows = bestSellers(startDate, endDate);
-        return pdf("Laporan Barang Terlaris", new String[]{"SKU", "Barang", "Total Keluar", "Satuan"}, rows.stream()
-                .map(row -> new String[]{row.getSku(), row.getItemName(), row.getTotalQuantity().toPlainString(), row.getBaseUnit()}).toList());
+        return renderPdf("reports/pdf/best-sellers", Map.of("rows", rows,
+                "period", formatDate(startDate) + " - " + formatDate(endDate)));
     }
 
     @Transactional(readOnly = true)
     public byte[] expiringPdf(int days) {
         var rows = expiringBatches(days);
-        return pdf("Laporan Batch Mendekati Kadaluarsa", new String[]{"Batch", "SKU", "Barang", "Sisa", "Expired", "Status"}, rows.stream()
-                .map(batch -> new String[]{batch.getBatchNumber(), batch.getItem().getSku(), batch.getItem().getName(),
-                        batch.getRemainingQty().toPlainString() + " " + batch.getItem().getBaseUnit(), String.valueOf(batch.getExpiredDate()),
-                        batch.getExpiredDate().isBefore(LocalDate.now()) ? "EXPIRED" : "EXPIRING"}).toList());
+        LocalDate startDate = LocalDate.now();
+        return renderPdf("reports/pdf/expiring-batches", Map.of("rows", rows,
+                "period", formatDate(startDate) + " - " + formatDate(startDate.plusDays(days)), "today", startDate));
+    }
+
+    private byte[] renderPdf(String template, Map<String, Object> values) {
+        Context context = new Context();
+        context.setVariables(values);
+        String html = templateEngine.process(template, context);
+        try (ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            new PdfRendererBuilder().useFastMode().withHtmlContent(html, null).toStream(output).run();
+            return output.toByteArray();
+        } catch (Exception exception) {
+            throw new IllegalStateException("Gagal membuat PDF laporan", exception);
+        }
+    }
+
+    private String formatDate(LocalDate date) {
+        return date.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
     }
 
     private byte[] csv(String[] header, List<String[]> rows, boolean ranked) {

@@ -56,4 +56,16 @@ public class UserWebController {
         }
         return "redirect:/users";
     }
+
+    @PostMapping("/users/{id}/password")
+    public String changePassword(@org.springframework.web.bind.annotation.PathVariable Long id,
+                                 @RequestParam String password, RedirectAttributes flash) {
+        try {
+            userAdministration.changePassword(id, password);
+            flash.addFlashAttribute("success", "Password pengguna berhasil diperbarui.");
+        } catch (IllegalArgumentException exception) {
+            flash.addFlashAttribute("error", SafeErrorMessage.from(exception));
+        }
+        return "redirect:/users";
+    }
 }

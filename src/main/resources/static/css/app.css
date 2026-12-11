@@ -1,3 +1,4 @@
+@import url("/css/dashboard.css");
 @import url("https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Red+Hat+Text:wght@600;700&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap");
 :root {
     font-family: Inter, ui-sans-serif, system-ui, sans-serif;

@@ -3,22 +3,19 @@
 <head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Dashboard Kasir | Inventori F&amp;B</title>
-    <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
-    <script>tailwind.config={theme:{extend:{colors:{primary:'#113D2E','primary-soft':'#CDFBE5',brand:'#047857',line:'#E2E8F0',ink:'#0F172A',muted:'#475569'},fontFamily:{sans:['Instrument Sans','sans-serif'],display:['Red Hat Text','sans-serif'],mono:['Red Hat Mono','monospace']}}}};</script>
-    <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Red+Hat+Mono:wght@500&family=Red+Hat+Text:wght@600;700&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
     <link rel="stylesheet" th:href="@{/css/app.css}">
-<style>.cashier-body{min-height:100vh;background:#f8fafc;color:#0f172a}</style>
+    <link rel="stylesheet" th:href="@{/css/dashboard.css}">
 </head>
-<body class="cashier-body font-sans antialiased">
+<body class="cashier-body local-font-sans local-antialiased">
 <header th:replace="~{fragments/cashier-header :: cashierHeader('dashboard')}"></header>
-<main class="manager-width flex flex-col gap-6 py-6 sm:py-8">
-    <section class="flex flex-col justify-between gap-4 rounded-xl border border-line bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:p-6">
-        <div><p class="mb-1 text-xs font-bold uppercase tracking-[.14em] text-brand">Dashboard · Kasir</p><h1 class="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">Selamat datang, <span th:text="${username}">cashier</span></h1><p class="mt-2 text-sm text-muted">Akses kasir hanya menampilkan menu yang tersedia untuk diproses.</p></div>
-        <a th:href="@{/cashier}" class="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-white no-underline shadow-sm hover:bg-emerald-900"><span class="material-symbols-outlined">point_of_sale</span>Buka Kasir</a>
+<main class="manager-width local-flex local-flex-col local-gap-6 local-py-6 local-sm-py-8">
+    <section class="local-flex local-flex-col local-justify-between local-gap-4 local-rounded-xl local-border local-border-line local-bg-white local-p-5 local-shadow-sm local-sm-flex-row local-sm-items-center local-sm-p-6">
+        <div><p class="local-mb-1 local-text-xs local-font-bold local-uppercase local-tracking---14em- local-text-brand">Dashboard · Kasir</p><h1 class="local-font-display local-text-2xl local-font-bold local-tracking-tight local-text-ink local-sm-text-3xl">Selamat datang, <span th:text="${username}">cashier</span></h1><p class="local-mt-2 local-text-sm local-text-muted">Akses kasir hanya menampilkan menu yang tersedia untuk diproses.</p></div>
+        <a th:href="@{/cashier}" class="local-inline-flex local-shrink-0 local-items-center local-justify-center local-gap-2 local-rounded-lg local-bg-primary local-px-5 local-py-3 local-text-sm local-font-semibold local-text-white local-no-underline local-shadow-sm local-hover-bg-emerald-900"><span class="material-symbols-outlined">point_of_sale</span>Buka Kasir</a>
     </section>
-    <section class="flex flex-col justify-between gap-4 rounded-xl border border-line bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:p-6">
-        <div><h2 class="font-display text-lg font-bold text-ink">Area Kasir</h2><p class="mt-1 text-sm text-muted">Menu aktif yang dapat diproses</p></div>
-        <p class="font-display text-4xl font-bold tabular-nums text-primary" th:text="${packageCount}">0</p>
+    <section class="local-flex local-flex-col local-justify-between local-gap-4 local-rounded-xl local-border local-border-line local-bg-white local-p-5 local-shadow-sm local-sm-flex-row local-sm-items-center local-sm-p-6">
+        <div><h2 class="local-font-display local-text-lg local-font-bold local-text-ink">Area Kasir</h2><p class="local-mt-1 local-text-sm local-text-muted">Menu aktif yang dapat diproses</p></div>
+        <p class="local-font-display local-text-4xl local-font-bold local-tabular-nums local-text-primary" th:text="${packageCount}">0</p>
     </section>
 </main>
 </body>
