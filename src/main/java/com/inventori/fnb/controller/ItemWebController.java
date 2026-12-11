@@ -1,5 +1,7 @@
 package com.inventori.fnb.controller;
 
+import com.inventori.fnb.exception.SafeErrorMessage;
+
 import com.inventori.fnb.dto.ItemBatchView;
 import com.inventori.fnb.entity.Item;
 import com.inventori.fnb.repository.ItemBatchRepository;
@@ -36,7 +38,7 @@ public class ItemWebController {
             flash.addFlashAttribute("success", "Barang berhasil ditambahkan.");
             return "redirect:/items";
         } catch (RuntimeException exception) {
-            flash.addFlashAttribute("error", exception.getMessage());
+            flash.addFlashAttribute("error", SafeErrorMessage.from(exception));
             return "redirect:/items/new";
         }
     }

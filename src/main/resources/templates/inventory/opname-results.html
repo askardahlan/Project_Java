@@ -17,7 +17,7 @@
     <main class="content">
         <header class="page-header">
             <div><p class="eyebrow">PERSETUJUAN INVENTARIS</p><h1>Hasil Stock Opname</h1><p>Stok baru berubah setelah pengajuan disetujui.</p></div>
-            <a class="button secondary" th:href="@{/adjustments}">Buat Pengajuan</a>
+            <a class="button secondary" sec:authorize="hasRole('SUPER_ADMIN')" th:href="@{/adjustments}">Buat Pengajuan</a>
         </header>
         <p class="notice success" role="status" th:if="${success}" th:text="${success}"></p>
         <p class="notice error" role="alert" th:if="${error}" th:text="${error}"></p>

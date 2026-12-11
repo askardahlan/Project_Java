@@ -1,5 +1,7 @@
 package com.inventori.fnb.controller;
 
+import com.inventori.fnb.exception.SafeErrorMessage;
+
 import com.inventori.fnb.entity.Supplier;
 import com.inventori.fnb.dto.SupplierSupplyView;
 import com.inventori.fnb.repository.ItemBatchRepository;
@@ -31,7 +33,7 @@ public class SupplierWebController {
         try {
             masterData.createSupplier(name, contactName, phone, email, leadTimeDays);
             flash.addFlashAttribute("success", "Supplier berhasil ditambahkan.");
-        } catch (RuntimeException exception) { flash.addFlashAttribute("error", exception.getMessage()); }
+        } catch (RuntimeException exception) { flash.addFlashAttribute("error", SafeErrorMessage.from(exception)); }
         return "redirect:/suppliers";
     }
 

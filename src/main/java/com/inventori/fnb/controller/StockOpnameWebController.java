@@ -1,5 +1,7 @@
 package com.inventori.fnb.controller;
 
+import com.inventori.fnb.exception.SafeErrorMessage;
+
 import com.inventori.fnb.repository.StockOpnameRepository;
 import com.inventori.fnb.service.StockOpnameService;
 import org.springframework.stereotype.Controller;
@@ -33,7 +35,7 @@ public class StockOpnameWebController {
             service.approve(id, principal.getName());
             flash.addFlashAttribute("success", "Stock opname disetujui dan stok diperbarui.");
         } catch (RuntimeException exception) {
-            flash.addFlashAttribute("error", exception.getMessage());
+            flash.addFlashAttribute("error", SafeErrorMessage.from(exception));
         }
         return "redirect:/adjustments/results";
     }
@@ -44,7 +46,7 @@ public class StockOpnameWebController {
             service.reject(id, principal.getName());
             flash.addFlashAttribute("success", "Pengajuan stock opname ditolak.");
         } catch (RuntimeException exception) {
-            flash.addFlashAttribute("error", exception.getMessage());
+            flash.addFlashAttribute("error", SafeErrorMessage.from(exception));
         }
         return "redirect:/adjustments/results";
     }

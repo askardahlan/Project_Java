@@ -1,5 +1,7 @@
 package com.inventori.fnb.controller;
 
+import com.inventori.fnb.exception.SafeErrorMessage;
+
 import com.inventori.fnb.repository.RoleRepository;
 import com.inventori.fnb.repository.UserRepository;
 import com.inventori.fnb.service.UserAdministrationService;
@@ -38,7 +40,7 @@ public class UserWebController {
             var createdUser = userAdministration.createUser(username, password, roleId);
             flash.addFlashAttribute("success", "Pengguna " + createdUser.getUsername() + " berhasil ditambahkan dengan role yang dipilih.");
         } catch (IllegalArgumentException exception) {
-            flash.addFlashAttribute("error", exception.getMessage());
+            flash.addFlashAttribute("error", SafeErrorMessage.from(exception));
         }
         return "redirect:/users";
     }
@@ -50,7 +52,7 @@ public class UserWebController {
             userAdministration.deleteUser(id, authentication.getName());
             flash.addFlashAttribute("success", "Pengguna berhasil dihapus.");
         } catch (IllegalArgumentException exception) {
-            flash.addFlashAttribute("error", exception.getMessage());
+            flash.addFlashAttribute("error", SafeErrorMessage.from(exception));
         }
         return "redirect:/users";
     }

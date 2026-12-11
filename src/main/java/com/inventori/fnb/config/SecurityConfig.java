@@ -29,7 +29,7 @@ public class SecurityConfig {
                         .requestMatchers("/packages/**").hasAnyRole("SUPER_ADMIN", "HEAD_WAREHOUSE", "OPERATIONAL_MANAGER")
                         .requestMatchers("/cashier", "/cashier/**", "/pos/**").hasAnyRole("SUPER_ADMIN", "OPERATIONAL_MANAGER", "CASHIER")
                         .requestMatchers("/goods-out/**").hasAnyRole("SUPER_ADMIN", "HEAD_WAREHOUSE", "OPERATIONAL_MANAGER")
-                        .requestMatchers("/adjustments/**").hasAnyRole("SUPER_ADMIN", "HEAD_WAREHOUSE", "OPERATIONAL_MANAGER")
+                        .requestMatchers("/adjustments/**").hasAnyRole("SUPER_ADMIN", "HEAD_WAREHOUSE")
                         .requestMatchers("/reports/**").hasAnyRole("SUPER_ADMIN", "OPERATIONAL_MANAGER", "HEAD_WAREHOUSE", "PURCHASING")
                         .requestMatchers(HttpMethod.POST, "/items/*/deactivate").hasAnyRole("SUPER_ADMIN", "OPERATIONAL_MANAGER")
                         .requestMatchers("/items/**").hasAnyRole("SUPER_ADMIN", "OPERATIONAL_MANAGER", "HEAD_WAREHOUSE", "PURCHASING")

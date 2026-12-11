@@ -1,5 +1,7 @@
 package com.inventori.fnb.controller;
 
+import com.inventori.fnb.exception.SafeErrorMessage;
+
 import com.inventori.fnb.entity.Item;
 import com.inventori.fnb.repository.ItemRepository;
 import com.inventori.fnb.service.InventoryService;
@@ -41,7 +43,7 @@ public class InventoryWebController {
             flash.addFlashAttribute("success", "Penerimaan tersimpan sebagai batch " + batchNumber + ".");
             return "redirect:/goods-in";
         } catch (RuntimeException exception) {
-            flash.addFlashAttribute("error", exception.getMessage()); return "redirect:/goods-in";
+            flash.addFlashAttribute("error", SafeErrorMessage.from(exception)); return "redirect:/goods-in";
         }
     }
 
@@ -54,7 +56,7 @@ public class InventoryWebController {
         try {
             inventory.issueManual(itemId, quantity, reference);
             flash.addFlashAttribute("success", "Barang keluar dicatat dengan alokasi FEFO.");
-        } catch (RuntimeException exception) { flash.addFlashAttribute("error", exception.getMessage()); }
+        } catch (RuntimeException exception) { flash.addFlashAttribute("error", SafeErrorMessage.from(exception)); }
         return "redirect:/goods-out";
     }
 
@@ -68,7 +70,7 @@ public class InventoryWebController {
         try {
             var opname = stockOpnames.submit(itemId, physicalQty, reason, reference, principal.getName());
             flash.addFlashAttribute("success", "Hasil stock opname #" + opname.getId() + " dikirim dan menunggu persetujuan.");
-        } catch (RuntimeException exception) { flash.addFlashAttribute("error", exception.getMessage()); }
+        } catch (RuntimeException exception) { flash.addFlashAttribute("error", SafeErrorMessage.from(exception)); }
         return "redirect:/adjustments";
     }
 }

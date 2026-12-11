@@ -1,5 +1,7 @@
 package com.inventori.fnb.controller;
 
+import com.inventori.fnb.exception.SafeErrorMessage;
+
 import com.inventori.fnb.repository.ItemRepository;
 import com.inventori.fnb.repository.MenuPackageRepository;
 import com.inventori.fnb.service.MenuPackageService;
@@ -59,7 +61,7 @@ public class PackageWebController {
             menuPackages.saveRecipe(id, name, itemIds, quantities);
             flash.addFlashAttribute("success", "Resep menu paket berhasil disimpan.");
         } catch (RuntimeException exception) {
-            flash.addFlashAttribute("error", exception.getMessage());
+            flash.addFlashAttribute("error", SafeErrorMessage.from(exception));
         }
         return "redirect:/packages";
     }
@@ -70,7 +72,7 @@ public class PackageWebController {
             menuPackages.deleteRecipe(id);
             flash.addFlashAttribute("success", "Menu paket dan komposisi BOM berhasil dihapus.");
         } catch (RuntimeException exception) {
-            flash.addFlashAttribute("error", exception.getMessage());
+            flash.addFlashAttribute("error", SafeErrorMessage.from(exception));
         }
         return "redirect:/packages";
     }
@@ -90,7 +92,7 @@ public class PackageWebController {
                     reference == null || reference.isBlank() ? "WEB-POS" : reference.trim());
             flash.addFlashAttribute("success", "Pesanan berhasil diproses dan stok bahan dipotong dengan FEFO.");
         } catch (RuntimeException exception) {
-            flash.addFlashAttribute("error", exception.getMessage());
+            flash.addFlashAttribute("error", SafeErrorMessage.from(exception));
         }
         return "redirect:/cashier";
     }
