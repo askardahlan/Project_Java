@@ -36,7 +36,7 @@
                     <td th:text="${opname.submittedBy}">staff</td>
                     <td><span class="badge" th:classappend="${opname.status.name() == 'APPROVED' ? 'badge-safe' : (opname.status.name() == 'REJECTED' ? 'badge-danger' : 'badge-warning')}"
                               th:text="${opname.status.name() == 'APPROVED' ? 'DISETUJUI' : (opname.status.name() == 'REJECTED' ? 'DITOLAK' : 'MENUNGGU')}">MENUNGGU</span>
-                        <small th:if="${opname.decidedBy != null}" th:text="${' · ' + opname.decidedBy}">Approver</small>
+                        <small th:if="${opname.approvedBy != null}" th:text="${' · ' + opname.approvedBy}">Approver</small>
                     </td>
                     <td>
                         <div class="flex flex-wrap gap-2" th:if="${opname.status.name() == 'PENDING'}" sec:authorize="hasAnyRole('SUPER_ADMIN','OPERATIONAL_MANAGER')">

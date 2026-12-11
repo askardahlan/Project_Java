@@ -20,7 +20,7 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionFixation(fixation -> fixation.migrateSession()))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/login", "/css/**", "/error", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
-                        .requestMatchers("/", "/dashboard").hasAnyRole("SUPER_ADMIN", "OPERATIONAL_MANAGER", "HEAD_WAREHOUSE", "PURCHASING", "CASHIER")
+                        .requestMatchers("/", "/dashboard").hasAnyRole("SUPER_ADMIN", "OPERATIONAL_MANAGER", "HEAD_WAREHOUSE", "PURCHASING", "CASHIER", "USER")
                         .requestMatchers("/users/**").hasRole("SUPER_ADMIN")
                         .requestMatchers("/alerts/**").hasAnyRole("SUPER_ADMIN", "HEAD_WAREHOUSE", "OPERATIONAL_MANAGER")
                         .requestMatchers("/adjustments/results").hasAnyRole("SUPER_ADMIN", "OPERATIONAL_MANAGER", "HEAD_WAREHOUSE")

@@ -26,6 +26,10 @@ public class PackageComponent {
         if (this.quantity.signum() <= 0) throw new IllegalArgumentException("Kuantitas resep harus lebih dari nol");
     }
     void setRecipe(MenuPackage recipe) { this.recipe = recipe; }
+    public void setQuantity(BigDecimal quantity) {
+        this.quantity = quantity.setScale(3, RoundingMode.UNNECESSARY);
+        if (this.quantity.signum() <= 0) throw new IllegalArgumentException("Kuantitas resep harus lebih dari nol");
+    }
     public Item getItem() { return item; }
     public BigDecimal getQuantity() { return quantity; }
     @JsonIgnore

@@ -1,6 +1,7 @@
 $ErrorActionPreference = 'Stop'
+$projectRoot = $PSScriptRoot
 $defaults = @{
-    DB_URL = 'jdbc:mysql://localhost:3306/fnb_inventory?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC'
+    DB_URL = 'jdbc:mariadb://localhost:3306/fnb_inventory?serverTimezone=UTC'
     DB_USERNAME = 'root'
     DB_PASSWORD = ''
     APP_PASSWORD_SUPERADMIN = 'Halo123'
@@ -10,17 +11,24 @@ $defaults = @{
     APP_PASSWORD_MANAGER = 'Halo123'
     SESSION_COOKIE_SECURE = 'false'
 }
-foreach ($key in $defaults.Keys) {
-    $currentValue = [System.Environment]::GetEnvironmentVariable($key, 'Process')
-    $replaceLegacyValue = ($key -eq 'DB_URL' -and $currentValue -like 'jdbc:postgresql:*') `
-        -or ($key -eq 'DB_USERNAME' -and $currentValue -eq 'fnb_app') `
-        -or ($key -eq 'DB_PASSWORD' -and $currentValue -eq 'fnb_local_password')
-    if ([string]::IsNullOrWhiteSpace($currentValue) -or $replaceLegacyValue) {
-        [System.Environment]::SetEnvironmentVariable($key, $defaults[$key], 'Process')
+$envFile = Join-Path $projectRoot '.env'
+if (Test-Path $envFile) {
+    foreach ($line in Get-Content $envFile) {
+        if ($line -match '^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$' -and -not $line.TrimStart().StartsWith('#')) {
+            $name = $Matches[1]
+            $value = $Matches[2].Trim().Trim('"').Trim("'")
+            if ($defaults.ContainsKey($name)) { [Environment]::SetEnvironmentVariable($name, $value, 'Process') }
+        }
     }
 }
-
-Push-Location $PSScriptRoot
+foreach ($key in $defaults.Keys) {
+    $currentValue = [Environment]::GetEnvironmentVariable($key, 'Process')
+    $replaceLegacyValue = ($key -eq 'DB_URL' -and ([string]::IsNullOrWhiteSpace($currentValue) -or $currentValue -like 'jdbc:postgresql:*' -or $currentValue -like 'jdbc:mysql:*'))
+    if ([string]::IsNullOrWhiteSpace($currentValue) -or $replaceLegacyValue) {
+        [Environment]::SetEnvironmentVariable($key, $defaults[$key], 'Process')
+    }
+}
+Push-Location $projectRoot
 try {
     & mvn clean spring-boot:run
     exit $LASTEXITCODE

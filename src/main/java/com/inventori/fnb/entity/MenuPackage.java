@@ -24,6 +24,7 @@ public class MenuPackage {
     public List<PackageComponent> getComponents() { return components; }
     public void setName(String name) { this.name = name; }
     public void clearComponents() { components.clear(); }
+    public void removeComponent(PackageComponent component) { components.remove(component); }
     public void addComponent(PackageComponent component) { components.add(component); component.setRecipe(this); }
     public void deactivate() { this.active = false; }
 }

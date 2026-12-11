@@ -1,4 +1,21 @@
-﻿CREATE TABLE items (
+CREATE TABLE categories (
+    code VARCHAR(30) NOT NULL PRIMARY KEY,
+    name VARCHAR(80) NOT NULL UNIQUE
+);
+INSERT INTO categories (code, name) VALUES
+    ('RAW_MATERIAL', 'Bahan Baku'),
+    ('PACKAGING', 'Kemasan'),
+    ('FINISHED_GOOD', 'Barang Jadi');
+
+CREATE TABLE units (
+    code VARCHAR(20) NOT NULL PRIMARY KEY,
+    name VARCHAR(40) NOT NULL
+);
+INSERT INTO units (code, name) VALUES
+    ('KG', 'Kilogram'), ('G', 'Gram'), ('L', 'Liter'),
+    ('Liter', 'Liter'), ('ML', 'Mililiter'), ('Pcs', 'Pcs');
+
+CREATE TABLE items (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     sku VARCHAR(40) NOT NULL UNIQUE,
     name VARCHAR(80) NOT NULL,
@@ -9,7 +26,9 @@
     current_stock DECIMAL(14,3) NOT NULL DEFAULT 0 CHECK (current_stock >= 0),
     min_stock DECIMAL(14,3) NOT NULL DEFAULT 0 CHECK (min_stock >= 0),
     is_perishable BOOLEAN NOT NULL DEFAULT FALSE,
-    active BOOLEAN NOT NULL DEFAULT TRUE
+    active BOOLEAN NOT NULL DEFAULT TRUE,
+    CONSTRAINT fk_items_category FOREIGN KEY (category) REFERENCES categories(code),
+    CONSTRAINT fk_items_base_unit FOREIGN KEY (base_unit) REFERENCES units(code)
 );
 CREATE INDEX idx_items_sku ON items(sku);
 
@@ -69,7 +88,7 @@ CREATE TABLE alert_notifications (
     message VARCHAR(300) NOT NULL,
     active BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    resolved_at TIMESTAMP(6),
+    resolved_at TIMESTAMP(6) NULL DEFAULT NULL,
     CONSTRAINT fk_alert_ingredient FOREIGN KEY (item_id) REFERENCES items(id),
     CONSTRAINT fk_alert_batch FOREIGN KEY (batch_id) REFERENCES item_batches(id)
 );

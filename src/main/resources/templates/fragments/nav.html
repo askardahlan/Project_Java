@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="id" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <body>
 <div th:fragment="sidebar" class="navigation-root">
@@ -7,7 +7,7 @@
 <nav class="sidebar fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-slate-950 px-4 py-6 text-slate-100" id="app-sidebar">
     <a class="brand mb-8 block text-xl font-bold tracking-tight text-white" th:href="@{/dashboard}">Inventori <strong class="text-emerald-400">F&amp;B</strong></a>
     <span class="nav-section-label">MENU UTAMA</span>
-    <a sec:authorize="hasAnyRole('SUPER_ADMIN','HEAD_WAREHOUSE','PURCHASING','CASHIER','OPERATIONAL_MANAGER')" th:href="@{/dashboard}">Dashboard</a>
+    <a sec:authorize="hasAnyRole('SUPER_ADMIN','HEAD_WAREHOUSE','PURCHASING','CASHIER','OPERATIONAL_MANAGER','USER')" th:href="@{/dashboard}">Dashboard</a>
     <a sec:authorize="hasAnyRole('SUPER_ADMIN','HEAD_WAREHOUSE','PURCHASING','OPERATIONAL_MANAGER')" th:href="@{/items}">Barang</a>
     <a sec:authorize="hasAnyRole('SUPER_ADMIN','OPERATIONAL_MANAGER','HEAD_WAREHOUSE','PURCHASING')" th:href="@{/suppliers}">Supplier</a>
     <a sec:authorize="hasAnyRole('SUPER_ADMIN','OPERATIONAL_MANAGER','HEAD_WAREHOUSE','PURCHASING')" th:href="@{/goods-in}">Barang Masuk</a>

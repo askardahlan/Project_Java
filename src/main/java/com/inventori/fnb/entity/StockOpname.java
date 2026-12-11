@@ -35,21 +35,21 @@ public class StockOpname {
     @Column(name = "reference_note", length = 200)
     private String reference;
 
-    @Enumerated(EnumType.STRING)
+    @Convert(converter = StockOpnameStatusConverter.class)
     @Column(nullable = false, length = 20)
     private Status status = Status.PENDING;
 
     @Column(name = "submitted_by", nullable = false, length = 80)
     private String submittedBy;
 
-    @Column(name = "decided_by", length = 80)
-    private String decidedBy;
+    @Column(name = "approved_by", length = 80)
+    private String approvedBy;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
 
-    @Column(name = "decided_at")
-    private Instant decidedAt;
+    @Column(name = "approved_at")
+    private Instant approvedAt;
 
     protected StockOpname() {}
 
@@ -73,9 +73,9 @@ public class StockOpname {
     public String getReference() { return reference; }
     public Status getStatus() { return status; }
     public String getSubmittedBy() { return submittedBy; }
-    public String getDecidedBy() { return decidedBy; }
+    public String getApprovedBy() { return approvedBy; }
     public Instant getCreatedAt() { return createdAt; }
-    public Instant getDecidedAt() { return decidedAt; }
+    public Instant getApprovedAt() { return approvedAt; }
 
     public void approve(String username) {
         decide(Status.APPROVED, username);
@@ -88,7 +88,7 @@ public class StockOpname {
     private void decide(Status decision, String username) {
         if (status != Status.PENDING) throw new IllegalStateException("Stock opname sudah diputuskan.");
         status = decision;
-        decidedBy = username;
-        decidedAt = Instant.now();
+        approvedBy = username;
+        approvedAt = Instant.now();
     }
 }

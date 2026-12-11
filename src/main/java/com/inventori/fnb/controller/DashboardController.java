@@ -39,7 +39,7 @@ public class DashboardController {
         model.addAttribute("roleLabel", authorities.contains("ROLE_SUPER_ADMIN") ? "Super Admin"
                 : authorities.contains("ROLE_OPERATIONAL_MANAGER") ? "Manajer Operasional"
                 : authorities.contains("ROLE_HEAD_WAREHOUSE") ? "Kepala Gudang"
-                : authorities.contains("ROLE_PURCHASING") ? "Purchasing" : "Kasir");
+                : authorities.contains("ROLE_PURCHASING") ? "Purchasing" : authorities.contains("ROLE_CASHIER") ? "Kasir" : "User");
         model.addAttribute("showCashierDashboard", cashierOnly);
         model.addAttribute("managerDashboard", managerDashboard);
         model.addAttribute("warehouseDashboard", warehouseDashboard);

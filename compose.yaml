@@ -3,7 +3,7 @@ services:
     build: .
     environment:
       SPRING_PROFILES_ACTIVE: local
-      DB_URL: ${DB_URL:-jdbc:mysql://host.docker.internal:3306/fnb_inventory?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+      DB_URL: ${DB_URL:-jdbc:mariadb://host.docker.internal:3306/fnb_inventory?serverTimezone=UTC}
       DB_USERNAME: ${DB_USERNAME:-root}
       DB_PASSWORD: ${DB_PASSWORD:-}
       APP_PASSWORD_SUPERADMIN: ${APP_PASSWORD_SUPERADMIN:-Halo123}
