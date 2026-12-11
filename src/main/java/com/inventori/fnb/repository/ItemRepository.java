@@ -13,6 +13,8 @@ import java.util.List;
 public interface ItemRepository extends JpaRepository<Item, Long> {
     List<Item> findAllByActiveTrueOrderByNameAsc();
     Optional<Item> findBySku(String sku);
+    @Query("select i from Item i where i.currentStock <= i.minStock")
+    List<Item> findAllWithLowStock();
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select i from Item i where i.id = :id")
     Optional<Item> findLockedById(@Param("id") Long id);

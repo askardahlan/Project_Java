@@ -10,6 +10,9 @@ $defaults = @{
     APP_PASSWORD_CASHIER = 'Halo123'
     APP_PASSWORD_MANAGER = 'Halo123'
     SESSION_COOKIE_SECURE = 'false'
+    RESEND_API_KEY = ''
+    RESEND_FROM = 'onboarding@resend.dev'
+    RESEND_TO = 'askardahlan08@gmail.com'
 }
 $envFile = Join-Path $projectRoot '.env'
 if (Test-Path $envFile) {

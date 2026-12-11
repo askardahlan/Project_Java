@@ -65,10 +65,10 @@ public class InventoryWebController {
 
     @PostMapping("/adjustments")
     public String adjust(@RequestParam Long itemId, @RequestParam BigDecimal physicalQty, @RequestParam String reason,
-                         @RequestParam(required = false) String reference, java.security.Principal principal,
+                         java.security.Principal principal,
                          RedirectAttributes flash) {
         try {
-            var opname = stockOpnames.submit(itemId, physicalQty, reason, reference, principal.getName());
+            var opname = stockOpnames.submit(itemId, physicalQty, reason, null, principal.getName());
             flash.addFlashAttribute("success", "Hasil stock opname #" + opname.getId() + " dikirim dan menunggu persetujuan.");
         } catch (RuntimeException exception) { flash.addFlashAttribute("error", SafeErrorMessage.from(exception)); }
         return "redirect:/adjustments";

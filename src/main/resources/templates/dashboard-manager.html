@@ -130,7 +130,10 @@
                                 </p>
                             </div>
                         </div>
-                        <a th:if="${alert.kind == 'LOW_STOCK'}" th:href="@{/items}" class="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-line px-4 py-2.5 text-sm font-semibold text-primary no-underline hover:border-primary hover:bg-emerald-50"><span class="material-symbols-outlined">open_in_new</span>Lihat barang</a>
+                        <div th:if="${alert.kind == 'LOW_STOCK'}" class="flex shrink-0 flex-col gap-2 sm:flex-row">
+                            <a th:href="@{/items}" class="inline-flex items-center justify-center gap-2 rounded-lg border border-line px-4 py-2.5 text-sm font-semibold text-primary no-underline hover:border-primary hover:bg-emerald-50"><span class="material-symbols-outlined">open_in_new</span>Lihat barang</a>
+                            <form th:action="@{/alerts/low-stock-email}" method="post"><input type="hidden" name="itemId" th:value="${alert.itemId}"><button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-900"><span class="material-symbols-outlined">mail</span>Kirim Email</button></form>
+                        </div>
                         <a th:if="${alert.kind != 'LOW_STOCK'}" th:href="@{/reports/expiring}" class="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-line px-4 py-2.5 text-sm font-semibold text-primary no-underline hover:border-primary hover:bg-emerald-50"><span class="material-symbols-outlined">open_in_new</span>Lihat batch</a>
                     </article>
                 </div>

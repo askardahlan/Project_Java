@@ -22,6 +22,7 @@ public class SecurityConfig {
                         .requestMatchers("/login", "/css/**", "/error", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/", "/dashboard").hasAnyRole("SUPER_ADMIN", "OPERATIONAL_MANAGER", "HEAD_WAREHOUSE", "PURCHASING", "CASHIER", "USER")
                         .requestMatchers("/users/**").hasRole("SUPER_ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/alerts/low-stock-email").hasAnyRole("SUPER_ADMIN", "HEAD_WAREHOUSE", "OPERATIONAL_MANAGER", "PURCHASING")
                         .requestMatchers("/alerts/**").hasAnyRole("SUPER_ADMIN", "HEAD_WAREHOUSE", "OPERATIONAL_MANAGER")
                         .requestMatchers("/adjustments/results", "/adjustments/results/**").hasAnyRole("SUPER_ADMIN", "OPERATIONAL_MANAGER")
                         .requestMatchers(HttpMethod.POST, "/adjustments/*/approve", "/adjustments/*/reject").hasAnyRole("SUPER_ADMIN", "OPERATIONAL_MANAGER")

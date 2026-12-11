@@ -31,6 +31,7 @@
             <li th:each="alert : ${alerts}">
                 <span class="badge" th:classappend="${alert.kind == 'LOW_STOCK' or alert.kind == 'EXPIRED' ? 'badge-danger' : 'badge-warning'}" th:text="${alert.kind}">LOW_STOCK</span>
                 <span th:text="${alert.message}">Pesan peringatan</span>
+                <form th:if="${alert.kind == 'LOW_STOCK'}" th:action="@{/alerts/low-stock-email}" method="post" class="mt-2"><input type="hidden" name="itemId" th:value="${alert.itemId}"><button class="button" type="submit">Kirim Email Peringatan</button></form>
             </li>
         </ul>
     </section>

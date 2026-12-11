@@ -5,22 +5,28 @@ import com.inventori.fnb.repository.AlertNotificationRepository;
 import com.inventori.fnb.repository.ItemRepository;
 import com.inventori.fnb.repository.MenuPackageRepository;
 import com.inventori.fnb.service.AlertService;
+import com.inventori.fnb.service.LowStockEmailService;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @Controller
 public class DashboardController {
+    private static final Logger log = LoggerFactory.getLogger(DashboardController.class);
     private final ItemRepository items;
     private final AlertNotificationRepository alerts;
     private final AlertService alertService;
     private final MenuPackageRepository packages;
+    private final LowStockEmailService lowStockEmailService;
 
     public DashboardController(ItemRepository items, AlertNotificationRepository alerts,
-                               AlertService alertService, MenuPackageRepository packages) {
+                               AlertService alertService, MenuPackageRepository packages, LowStockEmailService lowStockEmailService) {
         this.items = items; this.alerts = alerts; this.alertService = alertService; this.packages = packages;
+        this.lowStockEmailService = lowStockEmailService;
     }
 
     @GetMapping({"/", "/dashboard"})
@@ -67,8 +73,31 @@ public class DashboardController {
 
     @org.springframework.web.bind.annotation.PostMapping("/alerts/refresh")
     public String refreshAlerts(org.springframework.web.servlet.mvc.support.RedirectAttributes flash) {
-        alertService.refreshAlerts();
-        flash.addFlashAttribute("success", "Pemeriksaan alert selesai. Email dikirim untuk alert baru jika alamat penerima dikonfigurasi.");
+        try {
+            alertService.refreshAlerts();
+            int sent = lowStockEmailService.sendAllLowStockWarnings();
+            flash.addFlashAttribute("success", sent == 0
+                    ? "Pemeriksaan selesai. Tidak ada barang dengan stok mencapai batas minimum; email tidak dikirim."
+                    : "Pemeriksaan selesai. Email peringatan stok rendah dikirim untuk " + sent + " barang melalui Resend.");
+        } catch (Exception exception) {
+            log.error("Pemeriksaan alert atau pengiriman email stok rendah gagal.", exception);
+            flash.addFlashAttribute("error", "Pemeriksaan/pengiriman email gagal: "
+                    + (exception.getMessage() == null ? exception.getClass().getSimpleName() : exception.getMessage()));
+        }
+        return "redirect:/dashboard";
+    }
+
+    @org.springframework.web.bind.annotation.PostMapping("/alerts/low-stock-email")
+    public String sendLowStockEmail(@org.springframework.web.bind.annotation.RequestParam Long itemId,
+                                    org.springframework.web.servlet.mvc.support.RedirectAttributes flash) {
+        try {
+            lowStockEmailService.sendLowStockWarning(itemId);
+            flash.addFlashAttribute("success", "Email peringatan stok berhasil dikirim.");
+        } catch (Exception exception) {
+            log.error("Pengiriman email stok rendah untuk item {} gagal.", itemId, exception);
+            flash.addFlashAttribute("error", "Email peringatan stok gagal dikirim: "
+                    + (exception.getMessage() == null ? exception.getClass().getSimpleName() : exception.getMessage()));
+        }
         return "redirect:/dashboard";
     }
 }
