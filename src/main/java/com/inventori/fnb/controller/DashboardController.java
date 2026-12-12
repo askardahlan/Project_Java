@@ -88,7 +88,7 @@ public class DashboardController {
     }
 
     @org.springframework.web.bind.annotation.PostMapping("/alerts/low-stock-email")
-    public String sendLowStockEmail(@org.springframework.web.bind.annotation.RequestParam Long itemId,
+    public String sendLowStockEmail(@org.springframework.web.bind.annotation.RequestParam String itemId,
                                     org.springframework.web.servlet.mvc.support.RedirectAttributes flash) {
         try {
             lowStockEmailService.sendLowStockWarning(itemId);

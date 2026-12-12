@@ -4,7 +4,7 @@ import com.inventori.fnb.entity.StockMovement;
 import java.math.BigDecimal;
 import java.time.Instant;
 
-public record MovementResponse(Long id, Long itemId, String itemName, Long batchId,
+public record MovementResponse(Long id, String itemId, String itemName, Long batchId,
                                String batchNumber, StockMovement.Type type, BigDecimal quantity,
                                String reference, String reason, Instant createdAt) {
     public static MovementResponse from(StockMovement movement) {

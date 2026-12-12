@@ -7,9 +7,8 @@ import java.math.BigDecimal;
 @Table(name = "items")
 public class Item {
     public enum Category { RAW_MATERIAL, PACKAGING, FINISHED_GOOD }
-    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-    @Column(nullable = false, unique = true, length = 40)
+    @Id
+    @Column(name = "sku", nullable = false, length = 40)
     private String sku;
     @Column(nullable = false, unique = true, length = 80)
     private String name;
@@ -37,7 +36,7 @@ public class Item {
         this.conversionUnit = conversionUnit; this.conversionFactor = conversionFactor;
         this.minStock = minStock; this.perishable = perishable;
     }
-    public Long getId() { return id; }
+    public String getId() { return sku; }
     public String getSku() { return sku; }
     public String getName() { return name; }
     public Category getCategory() { return category; }
@@ -51,7 +50,8 @@ public class Item {
     public boolean isActive() { return active; }
     public void update(String sku, String name, Category category, String baseUnit, String conversionUnit,
                        BigDecimal conversionFactor, BigDecimal minStock, boolean perishable) {
-        this.sku = sku; this.name = name; this.category = category; this.baseUnit = QuantityUnit.canonicalBaseUnit(baseUnit);
+        if (!this.sku.equals(sku)) throw new IllegalArgumentException("SKU tidak dapat diubah karena menjadi kunci barang.");
+        this.name = name; this.category = category; this.baseUnit = QuantityUnit.canonicalBaseUnit(baseUnit);
         this.conversionUnit = conversionUnit; this.conversionFactor = conversionFactor;
         this.minStock = minStock; this.perishable = perishable;
     }

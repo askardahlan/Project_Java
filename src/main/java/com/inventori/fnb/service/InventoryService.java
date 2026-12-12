@@ -59,19 +59,19 @@ public class InventoryService {
     }
 
     @Transactional
-    public StockMovement receive(Long id, BigDecimal quantity, String reference) {
+    public StockMovement receive(String id, BigDecimal quantity, String reference) {
         String batchNumber = "B-" + UUID.randomUUID().toString().substring(0, 12).toUpperCase();
         return receive(id, batchNumber, quantity, BigDecimal.ZERO, null, reference);
     }
 
     @Transactional
-    public StockMovement receive(Long id, String batchNumber, BigDecimal quantity, BigDecimal purchasePrice,
+    public StockMovement receive(String id, String batchNumber, BigDecimal quantity, BigDecimal purchasePrice,
                                  LocalDate expiredDate, String reference) {
         return receive(id, null, batchNumber, quantity, purchasePrice, expiredDate, reference);
     }
 
     @Transactional
-    public StockMovement receive(Long id, Long supplierId, String batchNumber, BigDecimal quantity, BigDecimal purchasePrice,
+    public StockMovement receive(String id, Long supplierId, String batchNumber, BigDecimal quantity, BigDecimal purchasePrice,
                                  LocalDate expiredDate, String reference) {
         quantity = quantity3(quantity, "Jumlah penerimaan");
         if (quantity.signum() <= 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Jumlah harus lebih dari nol");
@@ -91,7 +91,7 @@ public class InventoryService {
         portions = quantity3(portions, "Jumlah porsi");
         if (portions.signum() <= 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Jumlah porsi harus lebih dari nol");
         MenuPackage recipe = recipes.findById(recipeId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Resep tidak ditemukan"));
-        Map<Long, BigDecimal> required = new TreeMap<>();
+        Map<String, BigDecimal> required = new TreeMap<>();
         for (PackageComponent line : recipe.getComponents()) {
             BigDecimal amount = quantity3(line.getQuantity().multiply(portions), "Kebutuhan resep");
             required.merge(line.getItem().getId(), amount, BigDecimal::add);
@@ -100,7 +100,7 @@ public class InventoryService {
     }
 
     @Transactional
-    public List<StockMovement> issueManual(Long itemId, BigDecimal quantity, String reference) {
+    public List<StockMovement> issueManual(String itemId, BigDecimal quantity, String reference) {
         BigDecimal amount = quantity3(quantity, "Jumlah barang keluar");
         if (amount.signum() <= 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Jumlah barang keluar harus lebih dari nol");
         return consumeByFefo(Map.of(itemId, amount),
@@ -108,7 +108,7 @@ public class InventoryService {
     }
 
     @Transactional
-    public List<StockMovement> adjustStock(Long itemId, BigDecimal delta, String reason, String reference) {
+    public List<StockMovement> adjustStock(String itemId, BigDecimal delta, String reason, String reference) {
         BigDecimal amount = quantity3(delta, "Selisih stok");
         if (amount.signum() == 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selisih stok tidak boleh nol");
         if (reason == null || !Set.of("DAMAGED", "EXPIRED", "LOST", "INPUT_ERROR").contains(reason)) {
@@ -119,7 +119,7 @@ public class InventoryService {
     }
 
     @Transactional
-    public List<StockMovement> adjustToPhysicalCount(Long itemId, BigDecimal physicalQty, String reason, String reference) {
+    public List<StockMovement> adjustToPhysicalCount(String itemId, BigDecimal physicalQty, String reason, String reference) {
         physicalQty = quantity3(physicalQty, "Stok fisik");
         if (physicalQty.signum() < 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Stok fisik tidak boleh negatif");
         if (reason == null || !Set.of("DAMAGED", "EXPIRED", "LOST", "INPUT_ERROR").contains(reason)) {
@@ -142,16 +142,16 @@ public class InventoryService {
                 StockMovement.Type.ADJUSTMENT, reference, reason);
     }
 
-    private List<StockMovement> consumeByFefo(Map<Long, BigDecimal> required, StockMovement.Type type,
+    private List<StockMovement> consumeByFefo(Map<String, BigDecimal> required, StockMovement.Type type,
                                                 String reference, String reason) {
-        Map<Long, Item> lockedItems = new TreeMap<>();
-        Map<Long, List<ItemBatch>> lockedBatches = new TreeMap<>();
-        for (Long itemId : required.keySet()) {
+        Map<String, Item> lockedItems = new TreeMap<>();
+        Map<String, List<ItemBatch>> lockedBatches = new TreeMap<>();
+        for (String itemId : required.keySet()) {
             Item ingredient = lockItem(itemId);
             lockedItems.put(itemId, ingredient);
             lockedBatches.put(itemId, batches.findAvailableFefoLocked(itemId));
         }
-        for (Map.Entry<Long, BigDecimal> requirement : required.entrySet()) {
+        for (Map.Entry<String, BigDecimal> requirement : required.entrySet()) {
             BigDecimal available = lockedBatches.get(requirement.getKey()).stream()
                     .map(ItemBatch::getRemainingQty).reduce(BigDecimal.ZERO, BigDecimal::add);
             if (available.compareTo(requirement.getValue()) < 0) {
@@ -161,7 +161,7 @@ public class InventoryService {
             }
         }
         List<StockMovement> result = new java.util.ArrayList<>();
-        for (Map.Entry<Long, BigDecimal> requirement : required.entrySet()) {
+        for (Map.Entry<String, BigDecimal> requirement : required.entrySet()) {
             result.addAll(consumeLockedItem(lockedItems.get(requirement.getKey()),
                     lockedBatches.get(requirement.getKey()), requirement.getValue(), type, reference, reason));
         }
@@ -194,7 +194,7 @@ public class InventoryService {
         }
     }
 
-    private Item lockItem(Long id) {
+    private Item lockItem(String id) {
         return items.findLockedById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Bahan tidak ditemukan"));
     }
 }

@@ -31,7 +31,7 @@ public class LowStockEmailService {
         this.recipient = recipient;
     }
 
-    public void sendLowStockWarning(Long itemId) {
+    public void sendLowStockWarning(String itemId) {
         if (apiKey == null || apiKey.isBlank()) throw new IllegalStateException("Konfigurasi email belum tersedia.");
         if (from == null || from.isBlank()) throw new IllegalStateException("Alamat pengirim email belum dikonfigurasi.");
         if (recipient == null || recipient.isBlank()) throw new IllegalStateException("Penerima email belum dikonfigurasi.");

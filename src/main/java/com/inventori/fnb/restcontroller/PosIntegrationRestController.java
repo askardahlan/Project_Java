@@ -66,7 +66,7 @@ public class PosIntegrationRestController {
 
     @PostMapping("/items/{id}/receipts")
     @ResponseStatus(HttpStatus.CREATED)
-    public MovementResponse receive(@PathVariable Long id, @Valid @RequestBody ReceiptRequest request) {
+    public MovementResponse receive(@PathVariable String id, @Valid @RequestBody ReceiptRequest request) {
         return MovementResponse.from(inventoryService.receive(id, request.supplierId(), request.batchNumber(), request.quantity(),
                 request.purchasePrice() == null ? BigDecimal.ZERO : request.purchasePrice(), request.expiredDate(), request.reference()));
     }
@@ -74,7 +74,7 @@ public class PosIntegrationRestController {
     @PostMapping("/items/{id}/issues")
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
-    public List<MovementResponse> issue(@PathVariable Long id, @Valid @RequestBody IssueRequest request) {
+    public List<MovementResponse> issue(@PathVariable String id, @Valid @RequestBody IssueRequest request) {
         return inventoryService.issueManual(id, request.quantity(), request.reference()).stream()
                 .map(MovementResponse::from).toList();
     }
@@ -82,7 +82,7 @@ public class PosIntegrationRestController {
     @PostMapping("/items/{id}/adjustments")
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
-    public StockOpnameResponse adjust(@PathVariable Long id, @Valid @RequestBody AdjustmentRequest request,
+    public StockOpnameResponse adjust(@PathVariable String id, @Valid @RequestBody AdjustmentRequest request,
                                       java.security.Principal principal) {
         return StockOpnameResponse.from(stockOpnameService.submitDelta(id, request.delta(), request.reason(),
                 request.reference(), principal.getName()));

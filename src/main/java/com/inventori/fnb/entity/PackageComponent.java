@@ -6,7 +6,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 
 @Entity
-@Table(name = "package_components", uniqueConstraints = @UniqueConstraint(columnNames = {"recipe_id", "item_id"}))
+@Table(name = "package_components", uniqueConstraints = @UniqueConstraint(columnNames = {"recipe_id", "item_sku"}))
 public class PackageComponent {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -14,7 +14,7 @@ public class PackageComponent {
     @JoinColumn(name = "recipe_id", nullable = false)
     private MenuPackage recipe;
     @ManyToOne(optional = false, fetch = FetchType.EAGER)
-    @JoinColumn(name = "item_id", nullable = false)
+    @JoinColumn(name = "item_sku", referencedColumnName = "sku", nullable = false)
     private Item item;
     @Column(nullable = false, precision = 14, scale = 3)
     private BigDecimal quantity;

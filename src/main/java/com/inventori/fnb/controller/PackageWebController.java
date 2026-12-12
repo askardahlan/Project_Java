@@ -55,7 +55,7 @@ public class PackageWebController {
 
     @PostMapping("/packages")
     public String save(@RequestParam(required = false) Long id, @RequestParam String name,
-                       @RequestParam("itemId") List<Long> itemIds,
+                       @RequestParam("itemId") List<String> itemIds,
                        @RequestParam("quantity") List<BigDecimal> quantities, RedirectAttributes flash) {
         try {
             menuPackages.saveRecipe(id, name, itemIds, quantities);

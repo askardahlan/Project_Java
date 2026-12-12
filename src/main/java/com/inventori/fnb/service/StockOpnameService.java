@@ -27,7 +27,7 @@ public class StockOpnameService {
     }
 
     @Transactional
-    public StockOpname submit(Long itemId, BigDecimal physicalQty, String reason, String reference, String submittedBy) {
+    public StockOpname submit(String itemId, BigDecimal physicalQty, String reason, String reference, String submittedBy) {
         BigDecimal counted = quantity3(physicalQty);
         if (counted.signum() < 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Stok fisik tidak boleh negatif.");
         validateReason(reason);
@@ -37,7 +37,7 @@ public class StockOpnameService {
     }
 
     @Transactional
-    public StockOpname submitDelta(Long itemId, BigDecimal delta, String reason, String reference, String submittedBy) {
+    public StockOpname submitDelta(String itemId, BigDecimal delta, String reason, String reference, String submittedBy) {
         BigDecimal adjustment = quantity3(delta);
         if (adjustment.signum() == 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selisih stok tidak boleh nol.");
         validateReason(reason);

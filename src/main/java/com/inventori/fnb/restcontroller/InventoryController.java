@@ -28,7 +28,7 @@ public class InventoryController {
 
     public record ItemRequest(String name, String baseUnit, BigDecimal minimumStock) {}
     public record ReceiptRequest(BigDecimal quantity, String reference) {}
-    public record RecipeLineRequest(Long itemId, BigDecimal quantity) {}
+    public record RecipeLineRequest(String itemId, BigDecimal quantity) {}
     public record RecipeRequest(String name, List<RecipeLineRequest> items) {}
     public record ProductionRequest(BigDecimal portions, String reference) {}
 
@@ -38,7 +38,7 @@ public class InventoryController {
         return service.createItem(request.name(), request.baseUnit(), request.minimumStock() == null ? BigDecimal.ZERO : request.minimumStock());
     }
     @PostMapping("/items/{id}/receipts") @ResponseStatus(HttpStatus.CREATED)
-    public StockMovement receive(@PathVariable Long id, @RequestBody ReceiptRequest request) { return service.receive(id, request.quantity(), request.reference()); }
+    public StockMovement receive(@PathVariable String id, @RequestBody ReceiptRequest request) { return service.receive(id, request.quantity(), request.reference()); }
     @GetMapping("/stock-movements") public List<StockMovement> movements() { return movements.findAll(); }
     @GetMapping("/packages") public List<MenuPackage> recipes() { return recipes.findAll(); }
     @PostMapping("/packages") @ResponseStatus(HttpStatus.CREATED)

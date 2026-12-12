@@ -15,7 +15,7 @@ public class AlertNotification {
     @Enumerated(EnumType.STRING) @Column(nullable = false, length = 20)
     private Kind kind;
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "item_id")
+    @JoinColumn(name = "item_sku", referencedColumnName = "sku")
     private Item item;
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "batch_id")

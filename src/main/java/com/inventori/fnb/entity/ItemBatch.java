@@ -6,7 +6,7 @@ import java.time.LocalDate;
 
 @Entity
 @Table(name = "item_batches", indexes = {
-        @Index(name = "idx_item_batches_fefo", columnList = "item_id, expired_date, id")
+        @Index(name = "idx_item_batches_fefo", columnList = "item_sku, expired_date, id")
 })
 public class ItemBatch {
     @Id
@@ -14,7 +14,7 @@ public class ItemBatch {
     private Long id;
 
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
-    @JoinColumn(name = "item_id", nullable = false)
+    @JoinColumn(name = "item_sku", referencedColumnName = "sku", nullable = false)
     private Item item;
 
     @ManyToOne(fetch = FetchType.LAZY)

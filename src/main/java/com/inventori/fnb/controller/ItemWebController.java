@@ -45,7 +45,7 @@ public class ItemWebController {
 
     @GetMapping("/{id}")
     @Transactional(readOnly = true)
-    public String detail(@PathVariable Long id, Model model) {
+    public String detail(@PathVariable String id, Model model) {
         Item item = masterData.activeItems().stream().filter(row -> row.getId().equals(id)).findFirst()
                 .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND));
         model.addAttribute("item", item);
@@ -54,7 +54,7 @@ public class ItemWebController {
     }
 
     @PostMapping("/{id}/deactivate")
-    public String deactivate(@PathVariable Long id, RedirectAttributes flash) {
+    public String deactivate(@PathVariable String id, RedirectAttributes flash) {
         masterData.deactivateItem(id); flash.addFlashAttribute("success", "Barang dinonaktifkan."); return "redirect:/items";
     }
 }

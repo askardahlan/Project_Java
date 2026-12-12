@@ -7,7 +7,7 @@ import java.time.Instant;
 @Entity
 @Table(name = "stock_opnames", indexes = {
         @Index(name = "idx_stock_opnames_status_created", columnList = "status, created_at"),
-        @Index(name = "idx_stock_opnames_item", columnList = "item_id")
+        @Index(name = "idx_stock_opnames_item", columnList = "item_sku")
 })
 public class StockOpname {
     public enum Status { PENDING, APPROVED, REJECTED }
@@ -17,7 +17,7 @@ public class StockOpname {
     private Long id;
 
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
-    @JoinColumn(name = "item_id", nullable = false)
+    @JoinColumn(name = "item_sku", referencedColumnName = "sku", nullable = false)
     private Item item;
 
     @Column(name = "book_qty", nullable = false, precision = 14, scale = 3)

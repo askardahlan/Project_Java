@@ -11,7 +11,7 @@ public class StockMovement {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
-    @JoinColumn(name = "item_id", nullable = false)
+    @JoinColumn(name = "item_sku", referencedColumnName = "sku", nullable = false)
     private Item item;
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "batch_id")

@@ -5,7 +5,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 
-public record DashboardAlert(Long itemId, String kind, String message, Instant createdAt, String itemName,
+public record DashboardAlert(String itemId, String kind, String message, Instant createdAt, String itemName,
                               BigDecimal currentStock, BigDecimal minimumStock, String unit,
                               String batchNumber, LocalDate expiredDate) {
     public static DashboardAlert from(AlertNotification alert) {

@@ -36,7 +36,7 @@ public class MasterDataService {
     public java.util.List<Item> activeItems() { return items.findAllByActiveTrueOrderByNameAsc(); }
 
     @Transactional
-    public Item updateItem(Long id, String sku, String name, Item.Category category, String baseUnit,
+    public Item updateItem(String id, String sku, String name, Item.Category category, String baseUnit,
                            String conversionUnit, BigDecimal conversionFactor, BigDecimal minimumStock, boolean perishable) {
         Item item = items.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Barang tidak ditemukan"));
         item.update(sku, name, category, baseUnit, conversionUnit, conversionFactor, minimumStock, perishable);
@@ -44,7 +44,7 @@ public class MasterDataService {
     }
 
     @Transactional
-    public void deactivateItem(Long id) {
+    public void deactivateItem(String id) {
         Item item = items.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Barang tidak ditemukan"));
         item.deactivate();
     }

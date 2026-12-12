@@ -32,7 +32,7 @@ public class InventoryWebController {
     public String goodsIn(Model model) { model.addAttribute("items", masterData.activeItems()); model.addAttribute("suppliers", masterData.activeSuppliers()); return "inventory/goods-in"; }
 
     @PostMapping("/goods-in")
-    public String receive(@RequestParam Long itemId, @RequestParam Long supplierId, @RequestParam String batchNumber,
+    public String receive(@RequestParam String itemId, @RequestParam Long supplierId, @RequestParam String batchNumber,
                           @RequestParam BigDecimal quantity, @RequestParam BigDecimal purchasePrice,
                           @RequestParam(required = false) java.time.LocalDate expiredDate,
                           @RequestParam(required = false) String reference, RedirectAttributes flash) {
@@ -51,7 +51,7 @@ public class InventoryWebController {
     public String goodsOut(Model model) { model.addAttribute("items", masterData.activeItems()); return "inventory/goods-out"; }
 
     @PostMapping("/goods-out")
-    public String issue(@RequestParam Long itemId, @RequestParam BigDecimal quantity,
+    public String issue(@RequestParam String itemId, @RequestParam BigDecimal quantity,
                         @RequestParam(required = false) String reference, RedirectAttributes flash) {
         try {
             inventory.issueManual(itemId, quantity, reference);
@@ -64,7 +64,7 @@ public class InventoryWebController {
     public String adjustmentForm(Model model) { model.addAttribute("items", masterData.activeItems()); model.addAttribute("reasons", new String[]{"DAMAGED", "EXPIRED", "LOST", "INPUT_ERROR"}); return "inventory/adjustment"; }
 
     @PostMapping("/adjustments")
-    public String adjust(@RequestParam Long itemId, @RequestParam BigDecimal physicalQty, @RequestParam String reason,
+    public String adjust(@RequestParam String itemId, @RequestParam BigDecimal physicalQty, @RequestParam String reason,
                          java.security.Principal principal,
                          RedirectAttributes flash) {
         try {

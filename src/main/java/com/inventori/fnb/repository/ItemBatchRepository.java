@@ -13,17 +13,17 @@ import java.util.List;
 
 public interface ItemBatchRepository extends JpaRepository<ItemBatch, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select b from ItemBatch b where b.item.id = :itemId and b.remainingQty > 0 order by b.expiredDate asc, b.id asc")
-    List<ItemBatch> findAvailableFefoLocked(@Param("itemId") Long itemId);
+    @Query("select b from ItemBatch b where b.item.sku = :itemSku and b.remainingQty > 0 order by b.expiredDate asc, b.id asc")
+    List<ItemBatch> findAvailableFefoLocked(@Param("itemSku") String itemSku);
 
-    @Query("select coalesce(sum(b.remainingQty), 0) from ItemBatch b where b.item.id = :itemId")
-    BigDecimal sumRemainingByItemId(@Param("itemId") Long itemId);
+    @Query("select coalesce(sum(b.remainingQty), 0) from ItemBatch b where b.item.sku = :itemSku")
+    BigDecimal sumRemainingByItemId(@Param("itemSku") String itemSku);
 
     List<ItemBatch> findByRemainingQtyGreaterThanAndExpiredDateLessThanEqualOrderByExpiredDateAscIdAsc(
             BigDecimal minimumRemaining, LocalDate latestExpiry);
 
-    @Query("select b from ItemBatch b where b.item.id = :itemId and b.remainingQty > 0 order by b.expiredDate asc, b.id asc")
-    List<ItemBatch> findActiveBatchesByItemId(@Param("itemId") Long itemId);
+    @Query("select b from ItemBatch b where b.item.sku = :itemSku and b.remainingQty > 0 order by b.expiredDate asc, b.id asc")
+    List<ItemBatch> findActiveBatchesByItemId(@Param("itemSku") String itemSku);
 
     @Query("select b from ItemBatch b where b.supplier.id = :supplierId order by b.id desc")
     List<ItemBatch> findSupplierHistory(@Param("supplierId") Long supplierId);

@@ -30,7 +30,7 @@ public class MenuPackageService {
     }
 
     @Transactional
-    public MenuPackage saveRecipe(Long id, String name, List<Long> itemIds, List<BigDecimal> quantities) {
+    public MenuPackage saveRecipe(Long id, String name, List<String> itemIds, List<BigDecimal> quantities) {
         if (name == null || name.isBlank()) throw new IllegalArgumentException("Nama menu wajib diisi.");
         if (itemIds == null || quantities == null || itemIds.isEmpty() || itemIds.size() != quantities.size()) {
             throw new IllegalArgumentException("Tambahkan setidaknya satu bahan dengan takaran yang valid.");
@@ -38,13 +38,13 @@ public class MenuPackageService {
 
         MenuPackage recipe = id == null ? new MenuPackage(name.trim()) : packages.findByIdWithComponents(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Menu paket tidak ditemukan."));
-        Map<Long, PackageComponent> existing = new HashMap<>();
+        Map<String, PackageComponent> existing = new HashMap<>();
         recipe.getComponents().forEach(component -> existing.put(component.getItem().getId(), component));
-        Set<Long> submittedItems = new HashSet<>();
+        Set<String> submittedItems = new HashSet<>();
         List<PackageComponent> additions = new ArrayList<>();
 
         for (int index = 0; index < itemIds.size(); index++) {
-            Long itemId = itemIds.get(index);
+            String itemId = itemIds.get(index);
             if (!submittedItems.add(itemId)) throw new IllegalArgumentException("Bahan yang sama tidak boleh ditambahkan dua kali.");
             Item item = items.findById(itemId).filter(Item::isActive)
                     .orElseThrow(() -> new IllegalArgumentException("Bahan tidak ditemukan atau sudah dinonaktifkan."));
