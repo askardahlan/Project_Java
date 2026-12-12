@@ -2,8 +2,13 @@ package com.inventori.fnb.service;
 
 import com.inventori.fnb.entity.StockMovement;
 import com.inventori.fnb.entity.ItemBatch;
+import com.inventori.fnb.entity.Item;
+import com.inventori.fnb.entity.Supplier;
+import com.inventori.fnb.dto.IncomingGoodsReportRow;
 import com.inventori.fnb.repository.BestSellerProjection;
 import com.inventori.fnb.repository.ItemBatchRepository;
+import com.inventori.fnb.repository.ItemRepository;
+import com.inventori.fnb.repository.SupplierRepository;
 import com.inventori.fnb.repository.StockMovementRepository;
 import com.lowagie.text.Document;
 import com.lowagie.text.Paragraph;
@@ -29,11 +34,54 @@ import java.util.List;
 public class ReportExportService {
     private final StockMovementRepository movements;
     private final ItemBatchRepository batches;
+    private final ItemRepository items;
+    private final SupplierRepository suppliers;
     private final TemplateEngine templateEngine;
-    public ReportExportService(StockMovementRepository movements, ItemBatchRepository batches, TemplateEngine templateEngine) {
+    public ReportExportService(StockMovementRepository movements, ItemBatchRepository batches,
+                               ItemRepository items, SupplierRepository suppliers, TemplateEngine templateEngine) {
         this.movements = movements;
         this.batches = batches;
+        this.items = items;
+        this.suppliers = suppliers;
         this.templateEngine = templateEngine;
+    }
+
+    @Transactional(readOnly = true)
+    public List<Item> reportItems() { return items.findAllByActiveTrueOrderByNameAsc(); }
+
+    @Transactional(readOnly = true)
+    public List<Supplier> reportSuppliers() { return suppliers.findAllByActiveTrueOrderByNameAsc(); }
+
+    @Transactional(readOnly = true)
+    public List<IncomingGoodsReportRow> incomingGoods(LocalDate startDate, LocalDate endDate,
+                                                       String itemSku, Long supplierId) {
+        if (startDate != null && endDate != null && endDate.isBefore(startDate)) {
+            throw new IllegalArgumentException("Rentang tanggal laporan tidak valid");
+        }
+        ZoneId zone = ZoneId.systemDefault();
+        Instant start = startDate == null ? null : startDate.atStartOfDay(zone).toInstant();
+        Instant end = endDate == null ? null : endDate.plusDays(1).atStartOfDay(zone).toInstant();
+        String selectedSku = itemSku == null || itemSku.isBlank() ? null : itemSku;
+        return movements.findIncomingGoods(StockMovement.Type.IN, start, end, selectedSku, supplierId)
+                .stream().map(IncomingGoodsReportRow::from).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] incomingGoodsCsv(LocalDate startDate, LocalDate endDate, String itemSku, Long supplierId) {
+        var rows = incomingGoods(startDate, endDate, itemSku, supplierId);
+        return csv(new String[]{"sku", "nama_barang", "nomor_batch", "jumlah", "satuan", "supplier",
+                        "harga_beli", "tanggal_kedaluwarsa", "tanggal_masuk"},
+                rows.stream().map(row -> new String[]{row.sku(), row.itemName(), row.batchNumber(),
+                        row.quantity().toPlainString(), row.unit(), row.supplier(), row.purchasePrice().toPlainString(),
+                        row.expiryDate(), row.entryDate()}).toList(), false);
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] incomingGoodsPdf(LocalDate startDate, LocalDate endDate, String itemSku, Long supplierId) {
+        var rows = incomingGoods(startDate, endDate, itemSku, supplierId);
+        String period = startDate == null || endDate == null ? "Semua tanggal (" + LocalDate.now().getYear() + ")"
+                : formatDate(startDate) + " – " + formatDate(endDate);
+        return renderPdf("reports/pdf/incoming-goods", Map.of("rows", rows, "period", period));
     }
 
     @Transactional(readOnly = true)
@@ -86,9 +134,13 @@ public class ReportExportService {
     private byte[] renderPdf(String template, Map<String, Object> values) {
         Context context = new Context();
         context.setVariables(values);
-        String html = templateEngine.process(template, context);
+        String renderedHtml = templateEngine.process(template, context)
+                .replaceFirst("^[\\uFEFF\\s]*", "");
         try (ByteArrayOutputStream output = new ByteArrayOutputStream()) {
-            new PdfRendererBuilder().useFastMode().withHtmlContent(html, null).toStream(output).run();
+            String baseUri = ReportExportService.class.getResource("/").toExternalForm();
+            new PdfRendererBuilder().useFastMode()
+                    .withHtmlContent(renderedHtml, baseUri)
+                    .toStream(output).run();
             return output.toByteArray();
         } catch (Exception exception) {
             throw new IllegalStateException("Gagal membuat PDF laporan", exception);

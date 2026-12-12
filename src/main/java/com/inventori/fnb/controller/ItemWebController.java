@@ -4,6 +4,7 @@ import com.inventori.fnb.exception.SafeErrorMessage;
 
 import com.inventori.fnb.dto.ItemBatchView;
 import com.inventori.fnb.entity.Item;
+import com.inventori.fnb.entity.QuantityUnit;
 import com.inventori.fnb.repository.ItemBatchRepository;
 import com.inventori.fnb.service.MasterDataService;
 import org.springframework.stereotype.Controller;
@@ -29,18 +30,31 @@ public class ItemWebController {
     public String createForm(Model model) { model.addAttribute("categories", Item.Category.values()); return "items/form"; }
 
     @PostMapping
-    public String create(@RequestParam String sku, @RequestParam String name, @RequestParam Item.Category category,
-                         @RequestParam String baseUnit, @RequestParam String conversionUnit,
-                         @RequestParam BigDecimal conversionFactor, @RequestParam(defaultValue = "0") BigDecimal minStock,
-                         @RequestParam(defaultValue = "false") boolean perishable, RedirectAttributes flash) {
+    public String create(@RequestParam String sku, @RequestParam String name,
+                         @RequestParam Item.Category category, @RequestParam String baseUnit,
+                         @RequestParam String minStock, @RequestParam boolean perishable,
+                         RedirectAttributes flash) {
         try {
-            masterData.createItem(sku.trim(), name.trim(), category, baseUnit.trim(), conversionUnit.trim(), conversionFactor, minStock, perishable);
+            BigDecimal enteredMinimum = parseMinimumStock(minStock);
+            BigDecimal minimumInBaseUnit = QuantityUnit.toBaseQuantityAllowZero(enteredMinimum, baseUnit, baseUnit);
+            masterData.createItem(sku, name, category, baseUnit, minimumInBaseUnit, perishable);
             flash.addFlashAttribute("success", "Barang berhasil ditambahkan.");
             return "redirect:/items";
         } catch (RuntimeException exception) {
             flash.addFlashAttribute("error", SafeErrorMessage.from(exception));
             return "redirect:/items/new";
         }
+    }
+
+    private BigDecimal parseMinimumStock(String value) {
+        if (value == null || value.isBlank()) throw new IllegalArgumentException("Stok minimum wajib diisi.");
+        String normalized = value.trim().replace(',', '.');
+        if (!normalized.matches("(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)")) {
+            throw new IllegalArgumentException("Stok minimum harus berupa angka desimal yang valid.");
+        }
+        BigDecimal minimum = new BigDecimal(normalized);
+        if (minimum.signum() < 0) throw new IllegalArgumentException("Stok minimum tidak boleh negatif.");
+        return minimum;
     }
 
     @GetMapping({"/{id}", "/{id}/batches"})

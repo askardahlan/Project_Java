@@ -35,7 +35,7 @@
                     <td><span th:text="${opname.reason}">INPUT_ERROR</span><br><small th:if="${opname.reference != null and !opname.reference.isBlank()}" th:text="${opname.reference}">Referensi</small></td>
                     <td th:text="${opname.submittedBy}">staff</td>
                     <td><span class="badge" th:classappend="${opname.status.name() == 'APPROVED' ? 'badge-safe' : (opname.status.name() == 'REJECTED' ? 'badge-danger' : 'badge-warning')}"
-                              th:text="${opname.status.name() == 'APPROVED' ? 'DISETUJUI' : (opname.status.name() == 'REJECTED' ? 'DITOLAK' : 'MENUNGGU')}">MENUNGGU</span>
+                              th:text="${opname.status.name()}">PENDING</span>
                         <small th:if="${opname.approvedBy != null}" th:text="${' · ' + opname.approvedBy}">Approver</small>
                     </td>
                     <td>

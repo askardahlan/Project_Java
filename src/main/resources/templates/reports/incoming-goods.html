@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Laporan Barang Masuk</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<div class="app-shell">
+    <div sec:authorize="!hasAnyRole('OPERATIONAL_MANAGER','HEAD_WAREHOUSE','SUPER_ADMIN')"><nav th:replace="~{fragments/nav :: sidebar}"></nav></div>
+    <header th:replace="~{fragments/manager-header :: managerHeader('reports')}"></header>
+    <header th:replace="~{fragments/warehouse-header :: warehouseHeader('reports')}"></header>
+    <main class="content">
+        <header class="page-header"><div><p class="eyebrow">PELAPORAN PURCHASING</p><h1>Laporan Barang Masuk</h1></div></header>
+        <form class="panel form-grid compact" th:action="@{/reports/incoming}" method="get">
+            <label>Dari tanggal<input type="date" name="startDate" th:value="${startDate}"></label>
+            <label>Sampai tanggal<input type="date" name="endDate" th:value="${endDate}"></label>
+            <label>Barang<select name="itemSku"><option value="">Semua barang</option><option th:each="item : ${items}" th:value="${item.sku}" th:text="${item.sku + ' — ' + item.name}" th:selected="${item.sku == itemSku}"></option></select></label>
+            <label>Supplier<select name="supplierId"><option value="">Semua supplier</option><option th:each="supplier : ${suppliers}" th:value="${supplier.id}" th:text="${supplier.name}" th:selected="${supplier.id == supplierId}"></option></select></label>
+            <div class="form-actions">
+                <button class="button" type="submit">Tampilkan</button>
+                <a class="button secondary" th:href="@{/reports/incoming.csv(startDate=${startDate},endDate=${endDate},itemSku=${itemSku},supplierId=${supplierId})}">Download CSV</a>
+                <a class="button secondary" download="laporan-barang-masuk.pdf" th:href="@{/reports/incoming.pdf(startDate=${startDate},endDate=${endDate},itemSku=${itemSku},supplierId=${supplierId})}">Download PDF</a>
+            </div>
+        </form>
+        <section class="panel table-wrap"><table>
+            <thead><tr><th>SKU</th><th>Nama Barang</th><th>Nomor Batch</th><th>Jumlah</th><th>Supplier</th><th>Harga Beli</th><th>Kedaluwarsa</th><th>Tanggal Masuk</th></tr></thead>
+            <tbody>
+            <tr th:each="row : ${rows}">
+                <td th:text="${row.sku}">SKU</td><td th:text="${row.itemName}">Nama Barang</td><td th:text="${row.batchNumber}">Batch</td>
+                <td th:text="${#numbers.formatDecimal(row.quantity, 1, 3) + ' ' + row.unit}">0 pcs</td>
+                <td th:text="${row.supplier}">Supplier</td><td th:text="${'Rp ' + #numbers.formatDecimal(row.purchasePrice, 1, 2)}">Rp 0</td>
+                <td th:text="${row.expiryDate}">-</td><td th:text="${row.entryDate}">Tanggal masuk</td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(rows)}"><td colspan="8" class="empty">Tidak ada barang masuk pada filter tersebut.</td></tr>
+            </tbody>
+        </table></section>
+    </main>
+</div>
+</body>
+</html>

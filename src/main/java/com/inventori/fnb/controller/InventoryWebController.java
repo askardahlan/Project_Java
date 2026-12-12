@@ -50,7 +50,7 @@ public class InventoryWebController {
         try {
             Item item = items.findById(itemId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Barang tidak ditemukan"));
             BigDecimal enteredQuantity = parsePositiveQuantity(quantity);
-            BigDecimal baseQuantity = QuantityUnit.toBaseQuantity(enteredQuantity, quantityUnit, item.getBaseUnit());
+            BigDecimal baseQuantity = QuantityUnit.toBaseQuantityAllowZero(enteredQuantity, quantityUnit, item.getBaseUnit());
             BigDecimal normalizedPurchasePrice = parseRupiahPrice(purchasePrice);
             storedImagePath = batchReferenceStorage.store(referenceImage);
             inventory.receive(itemId, supplierId, batchNumber, baseQuantity, normalizedPurchasePrice, expiredDate, null, storedImagePath);
@@ -110,13 +110,28 @@ public class InventoryWebController {
     }
 
     @PostMapping("/adjustments")
-    public String adjust(@RequestParam String itemId, @RequestParam BigDecimal physicalQty, @RequestParam String reason,
+    public String adjust(@RequestParam String itemId, @RequestParam String physicalQty,
+                         @RequestParam String quantityUnit, @RequestParam String reason,
                          java.security.Principal principal,
                          RedirectAttributes flash) {
         try {
-            var opname = stockOpnames.submit(itemId, physicalQty, reason, null, principal.getName());
+            Item item = items.findById(itemId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Barang tidak ditemukan"));
+            BigDecimal enteredQuantity = parseNonNegativeQuantity(physicalQty);
+            BigDecimal baseQuantity = QuantityUnit.toBaseQuantity(enteredQuantity, quantityUnit, item.getBaseUnit());
+            var opname = stockOpnames.submit(itemId, baseQuantity, reason, null, principal.getName());
             flash.addFlashAttribute("success", "Hasil stock opname #" + opname.getId() + " dikirim dan menunggu persetujuan.");
         } catch (RuntimeException exception) { flash.addFlashAttribute("error", SafeErrorMessage.from(exception)); }
         return "redirect:/adjustments";
+    }
+
+    private BigDecimal parseNonNegativeQuantity(String value) {
+        if (value == null || value.isBlank()) throw new IllegalArgumentException("Jumlah fisik wajib diisi.");
+        String normalized = value.trim().replace(',', '.');
+        if (!normalized.matches("(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)")) {
+            throw new IllegalArgumentException("Jumlah fisik harus berupa angka desimal yang valid.");
+        }
+        BigDecimal quantity = new BigDecimal(normalized);
+        if (quantity.signum() < 0) throw new IllegalArgumentException("Jumlah fisik tidak boleh negatif.");
+        return quantity;
     }
 }

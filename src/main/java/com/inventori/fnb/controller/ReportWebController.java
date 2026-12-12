@@ -2,7 +2,6 @@ package com.inventori.fnb.controller;
 
 import com.inventori.fnb.service.ReportExportService;
 import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -34,6 +33,47 @@ public class ReportWebController {
         return "reports/expiring";
     }
 
+    @GetMapping("/incoming")
+    public String incoming(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+                           @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
+                           @RequestParam(required = false) String itemSku,
+                           @RequestParam(required = false) Long supplierId, Model model) {
+        LocalDate today = LocalDate.now();
+        LocalDate start = startDate == null ? LocalDate.of(today.getYear(), 1, 1) : startDate;
+        LocalDate end = endDate == null ? today : endDate;
+        model.addAttribute("startDate", start);
+        model.addAttribute("endDate", end);
+        model.addAttribute("itemSku", itemSku);
+        model.addAttribute("supplierId", supplierId);
+        model.addAttribute("items", reports.reportItems());
+        model.addAttribute("suppliers", reports.reportSuppliers());
+        model.addAttribute("rows", reports.incomingGoods(start, end, itemSku, supplierId));
+        return "reports/incoming-goods";
+    }
+
+    @GetMapping(value = "/incoming.csv", produces = "text/csv")
+    public ResponseEntity<byte[]> incomingCsv(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
+            @RequestParam(required = false) String itemSku,
+            @RequestParam(required = false) Long supplierId) {
+        return download(reports.incomingGoodsCsv(startDate, endDate, itemSku, supplierId),
+                "laporan-barang-masuk.csv", new MediaType("text", "csv"));
+    }
+
+    @GetMapping(value = "/incoming.pdf", produces = MediaType.APPLICATION_PDF_VALUE)
+    public ResponseEntity<byte[]> incomingPdf(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
+            @RequestParam(required = false) String itemSku,
+            @RequestParam(required = false) Long supplierId) {
+        LocalDate today = LocalDate.now();
+        LocalDate start = startDate == null ? LocalDate.of(today.getYear(), 1, 1) : startDate;
+        LocalDate end = endDate == null ? today : endDate;
+        return download(reports.incomingGoodsPdf(start, end, itemSku, supplierId),
+                "laporan-barang-masuk.pdf", MediaType.APPLICATION_PDF);
+    }
+
     @GetMapping(value = "/best-sellers.csv", produces = "text/csv")
     public ResponseEntity<byte[]> bestSellerCsv(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
                                                 @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
@@ -58,7 +98,7 @@ public class ReportWebController {
 
     private ResponseEntity<byte[]> download(byte[] bytes, String filename, MediaType type) {
         return ResponseEntity.ok().contentType(type)
-                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(filename).build().toString())
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
                 .body(bytes);
     }
 }

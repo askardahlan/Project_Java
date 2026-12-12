@@ -59,6 +59,25 @@ public class InventoryService {
     }
 
     @Transactional
+    public Item createItem(String sku, String name, Item.Category category, String unit,
+                           BigDecimal minimum, boolean perishable) {
+        if (sku == null || sku.isBlank() || sku.trim().length() > 40) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "SKU wajib diisi dan maksimal 40 karakter.");
+        }
+        if (name == null || name.isBlank() || name.trim().length() > 80) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Nama barang wajib diisi dan maksimal 80 karakter.");
+        }
+        String baseUnit = QuantityUnit.canonicalBaseUnit(unit);
+        if (!Set.of("ML", "G", "Pcs").contains(baseUnit)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Satuan barang harus ml, g, atau pcs.");
+        }
+        if (items.findBySku(sku.trim()).isPresent()) {
+            throw new org.springframework.dao.DuplicateKeyException("SKU sudah digunakan.");
+        }
+        return createItem(sku.trim(), name.trim(), category, baseUnit, baseUnit, BigDecimal.ONE, minimum, perishable);
+    }
+
+    @Transactional
     public StockMovement receive(String id, BigDecimal quantity, String reference) {
         String batchNumber = "B-" + UUID.randomUUID().toString().substring(0, 12).toUpperCase();
         return receive(id, batchNumber, quantity, BigDecimal.ZERO, null, reference);

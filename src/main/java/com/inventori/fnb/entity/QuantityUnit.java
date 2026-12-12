@@ -60,6 +60,17 @@ public final class QuantityUnit {
         return baseQuantity.setScale(3, RoundingMode.UNNECESSARY);
     }
 
+    public static BigDecimal toBaseQuantityAllowZero(BigDecimal enteredQuantity, String enteredUnit, String baseUnit) {
+        if (enteredQuantity == null || enteredUnit == null || enteredQuantity.signum() < 0) {
+            throw new IllegalArgumentException("Jumlah tidak boleh negatif dan satuan wajib dipilih.");
+        }
+        if (enteredQuantity.signum() == 0) {
+            toBaseQuantity(BigDecimal.ONE, enteredUnit, baseUnit);
+            return BigDecimal.ZERO.setScale(3);
+        }
+        return toBaseQuantity(enteredQuantity, enteredUnit, baseUnit);
+    }
+
     private static BigDecimal incompatibleUnit() {
         throw new IllegalArgumentException("Satuan input tidak sesuai dengan satuan dasar barang.");
     }

@@ -13,9 +13,11 @@
     <a sec:authorize="hasAnyRole('SUPER_ADMIN','OPERATIONAL_MANAGER','HEAD_WAREHOUSE','PURCHASING')" th:href="@{/goods-in}">Barang Masuk</a>
     <a sec:authorize="hasAnyRole('SUPER_ADMIN','HEAD_WAREHOUSE','OPERATIONAL_MANAGER')" th:href="@{/goods-out}">Barang Keluar</a>
     <a sec:authorize="hasAnyRole('SUPER_ADMIN','HEAD_WAREHOUSE')" th:href="@{/adjustments}">Stock Opname</a>
+    <a sec:authorize="hasAnyRole('SUPER_ADMIN','OPERATIONAL_MANAGER','HEAD_WAREHOUSE')" th:href="@{/adjustments/results}">Hasil Opname</a>
     <a sec:authorize="hasAnyRole('SUPER_ADMIN','HEAD_WAREHOUSE','OPERATIONAL_MANAGER')" th:href="@{/packages}">Menu Paket</a>
     <a sec:authorize="hasAnyRole('SUPER_ADMIN','CASHIER','OPERATIONAL_MANAGER')" th:href="@{/cashier}">Kasir</a>
-    <a sec:authorize="hasAnyRole('SUPER_ADMIN','HEAD_WAREHOUSE','PURCHASING','OPERATIONAL_MANAGER')" th:href="@{/reports/best-sellers}">Laporan</a>
+    <a sec:authorize="hasRole('PURCHASING')" th:href="@{/reports/incoming}">Laporan Barang Masuk</a>
+    <a sec:authorize="hasAnyRole('SUPER_ADMIN','HEAD_WAREHOUSE','OPERATIONAL_MANAGER')" th:href="@{/reports/best-sellers}">Laporan</a>
     <a sec:authorize="hasRole('SUPER_ADMIN')" th:href="@{/users}">Pengguna &amp; Role</a>
     <form class="logout-form local-mt-auto local-border-t local-border-slate-700 local-pt-4" th:action="@{/logout}" method="post"><button class="link-button local-w-full local-rounded-lg local-px-3 local-py-2 local-text-left local-font-medium local-text-slate-300 local-hover-bg-slate-800 local-hover-text-white" type="submit">Keluar</button></form>
 </nav>
