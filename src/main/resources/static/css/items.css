@@ -126,6 +126,12 @@
 .item-deactivate-button:hover { background: #eaf4e9; color: #173f20; }
 .item-card-actions form { display: flex; flex: 0 0 auto; margin: 0; }
 .item-deactivate-button { color: #a12f2a; white-space: nowrap; }
+.item-batch-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.item-batch-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+.item-batch-summary .panel { display: grid; gap: 8px; margin: 0; padding: 18px; color: #647067; }
+.item-batch-summary strong { color: #17211b; font-size: 20px; }
+.item-batch-table h2 { margin-bottom: 16px; }
+.badge-neutral { background: #e5e7eb; color: #374151; }
 .item-empty-state {
     grid-column: 1 / -1;
     padding: 52px 20px;
@@ -148,6 +154,8 @@
     .item-card-art { width: 76px; height: 76px; }
     .item-card-art .material-symbols-outlined { font-size: 42px; }
     .item-card-title-row h2 { font-size: 16px; }
+    .item-batch-summary { grid-template-columns: 1fr; }
+    .item-batch-actions { justify-content: flex-start; }
 }
 @media (max-width: 360px) {
     .item-card-footer { grid-template-columns: 1fr; }

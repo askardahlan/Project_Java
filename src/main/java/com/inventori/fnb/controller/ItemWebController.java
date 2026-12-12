@@ -43,13 +43,13 @@ public class ItemWebController {
         }
     }
 
-    @GetMapping("/{id}")
+    @GetMapping({"/{id}", "/{id}/batches"})
     @Transactional(readOnly = true)
     public String detail(@PathVariable String id, Model model) {
-        Item item = masterData.activeItems().stream().filter(row -> row.getId().equals(id)).findFirst()
+        Item item = masterData.activeItems().stream().filter(row -> row.getSku().equals(id)).findFirst()
                 .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND));
         model.addAttribute("item", item);
-        model.addAttribute("batches", batches.findActiveBatchesByItemId(id).stream().map(ItemBatchView::from).toList());
+        model.addAttribute("batches", batches.findAllByItemSku(id).stream().map(ItemBatchView::from).toList());
         return "items/detail";
     }
 

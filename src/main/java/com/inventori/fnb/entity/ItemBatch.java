@@ -36,6 +36,9 @@ public class ItemBatch {
     @Column(name = "expired_date")
     private LocalDate expiredDate;
 
+    @Column(name = "Referensi_dokumen", length = 255)
+    private String referenceDocumentPath;
+
     @Version
     @Column(nullable = false)
     private long version;
@@ -44,6 +47,11 @@ public class ItemBatch {
 
     public ItemBatch(Item item, Supplier supplier, String batchNumber, BigDecimal initialQty,
                      BigDecimal purchasePrice, LocalDate expiredDate) {
+        this(item, supplier, batchNumber, initialQty, purchasePrice, expiredDate, null);
+    }
+
+    public ItemBatch(Item item, Supplier supplier, String batchNumber, BigDecimal initialQty,
+                     BigDecimal purchasePrice, LocalDate expiredDate, String referenceDocumentPath) {
         this.item = item;
         this.supplier = supplier;
         this.batchNumber = batchNumber;
@@ -51,6 +59,7 @@ public class ItemBatch {
         this.remainingQty = initialQty;
         this.purchasePrice = purchasePrice;
         this.expiredDate = expiredDate;
+        this.referenceDocumentPath = referenceDocumentPath;
     }
 
     public Long getId() { return id; }
@@ -61,6 +70,7 @@ public class ItemBatch {
     public BigDecimal getRemainingQty() { return remainingQty; }
     public BigDecimal getPurchasePrice() { return purchasePrice; }
     public LocalDate getExpiredDate() { return expiredDate; }
+    public String getReferenceDocumentPath() { return referenceDocumentPath; }
     public long getVersion() { return version; }
 
     public void deduct(BigDecimal quantity) {

@@ -12,6 +12,10 @@ import java.time.LocalDate;
 import java.util.List;
 
 public interface ItemBatchRepository extends JpaRepository<ItemBatch, Long> {
+    @Query("select b from ItemBatch b join fetch b.item left join fetch b.supplier "
+            + "where b.item.sku = :itemSku order by b.expiredDate asc, b.id asc")
+    List<ItemBatch> findAllByItemSku(@Param("itemSku") String itemSku);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select b from ItemBatch b where b.item.sku = :itemSku and b.remainingQty > 0 order by b.expiredDate asc, b.id asc")
     List<ItemBatch> findAvailableFefoLocked(@Param("itemSku") String itemSku);

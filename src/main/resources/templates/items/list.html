@@ -63,7 +63,7 @@
                 <div class="item-card-footer">
                     <span class="item-card-sku" th:text="${item.sku}">SKU-000</span>
                     <div class="item-card-actions">
-                        <a class="item-batch-link" th:href="@{/items/{id}(id=${item.id})}">Batch</a>
+                        <a class="item-batch-link" th:href="@{/items/{sku}/batches(sku=${item.sku})}" th:attr="aria-label=${'Lihat batch barang ' + item.name}">Batch</a>
                         <form sec:authorize="hasAnyRole('SUPER_ADMIN','OPERATIONAL_MANAGER')" th:action="@{/items/{id}/deactivate(id=${item.id})}" method="post">
                             <button class="item-deactivate-button" type="submit">Nonaktifkan</button>
                         </form>

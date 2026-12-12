@@ -73,6 +73,12 @@ public class InventoryService {
     @Transactional
     public StockMovement receive(String id, Long supplierId, String batchNumber, BigDecimal quantity, BigDecimal purchasePrice,
                                  LocalDate expiredDate, String reference) {
+        return receive(id, supplierId, batchNumber, quantity, purchasePrice, expiredDate, reference, null);
+    }
+
+    @Transactional
+    public StockMovement receive(String id, Long supplierId, String batchNumber, BigDecimal quantity, BigDecimal purchasePrice,
+                                 LocalDate expiredDate, String reference, String referenceDocumentPath) {
         quantity = quantity3(quantity, "Jumlah penerimaan");
         if (quantity.signum() <= 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Jumlah harus lebih dari nol");
         if (purchasePrice == null || purchasePrice.signum() < 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Harga beli tidak valid");
@@ -81,7 +87,7 @@ public class InventoryService {
         Supplier supplier = supplierId == null ? null : suppliers.findById(supplierId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Supplier tidak ditemukan"));
         if (ingredient.isPerishable() && expiredDate == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tanggal kadaluarsa wajib untuk barang perishable");
         ItemBatch batch = batches.save(new ItemBatch(ingredient, supplier, batchNumber.trim(), quantity,
-                purchasePrice.setScale(2, RoundingMode.HALF_UP), expiredDate));
+                purchasePrice.setScale(2, RoundingMode.HALF_UP), expiredDate, referenceDocumentPath));
         ingredient.adjustStock(quantity);
         return movements.save(new StockMovement(ingredient, batch, StockMovement.Type.IN, quantity, reference, null));
     }

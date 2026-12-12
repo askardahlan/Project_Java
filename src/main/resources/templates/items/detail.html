@@ -1,7 +1,54 @@
-﻿<!doctype html><html lang="id" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"><head>
-    <script src="https://cdn.tailwindcss.com"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Detail Barang</title><link rel="stylesheet" th:href="@{/css/app.css}"></head>
-<body><div class="app-shell"><div sec:authorize="!hasAnyRole('OPERATIONAL_MANAGER','HEAD_WAREHOUSE','SUPER_ADMIN')"><nav th:replace="~{fragments/nav :: sidebar}"></nav></div><header th:replace="~{fragments/manager-header :: managerHeader('items')}"></header><header th:replace="~{fragments/warehouse-header :: warehouseHeader('items')}"></header><main class="content"><header class="page-header"><div><p class="eyebrow" th:text="${item.sku}"></p><h1 th:text="${item.name}"></h1></div><a th:href="@{/items}">Kembali</a></header>
-<section class="stats"><article class="stat-card"><span>Stok sekarang</span><strong th:text="${item.currentStock + ' ' + item.baseUnit}"></strong></article><article class="stat-card"><span>Stok minimum</span><strong th:text="${item.minStock + ' ' + item.baseUnit}"></strong></article><article class="stat-card"><span>Konversi beli</span><strong th:text="${'1 ' + item.conversionUnit + ' = ' + item.conversionFactor + ' ' + item.baseUnit}"></strong></article></section>
-<section class="panel table-wrap"><h2>Batch aktif</h2><table><thead><tr><th>Batch</th><th>Sisa</th><th>Supplier</th><th>Kedaluwarsa</th><th>Sisa hari</th><th>Status</th></tr></thead><tbody>
-<tr th:each="batch : ${batches}"><td th:text="${batch.batchNumber}"></td><td th:text="${batch.remainingQty + ' ' + batch.baseUnit}"></td><td th:text="${batch.supplierName}"></td><td th:text="${batch.expiredDate ?: '-'}"></td><td th:text="${batch.daysRemaining == 9223372036854775807 ? '-' : batch.daysRemaining}"></td><td><span class="badge" th:classappend="${batch.daysRemaining < 0 ? 'badge-danger' : (batch.daysRemaining <= 7 ? 'badge-warning' : 'badge-safe')}" th:text="${batch.daysRemaining < 0 ? 'EXPIRED' : (batch.daysRemaining <= 7 ? 'WARNING' : 'AMAN')}"></span></td></tr>
-<tr th:if="${#lists.isEmpty(batches)}"><td colspan="6" class="empty">Tidak ada batch aktif.</td></tr></tbody></table></section></main></div></body></html>
+<!doctype html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Batch Barang | Inventori F&amp;B</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/items.css}">
+</head>
+<body>
+<div class="app-shell">
+    <div sec:authorize="!hasAnyRole('OPERATIONAL_MANAGER','HEAD_WAREHOUSE','SUPER_ADMIN')"><nav th:replace="~{fragments/nav :: sidebar}"></nav></div>
+    <header th:replace="~{fragments/manager-header :: managerHeader('items')}"></header>
+    <header th:replace="~{fragments/warehouse-header :: warehouseHeader('items')}"></header>
+    <main class="content item-page">
+        <header class="page-header">
+            <div><p class="eyebrow" th:text="${item.sku}">SKU</p><h1 th:text="${item.name}">Nama barang</h1><p>Pelacakan seluruh batch, termasuk batch habis dan kedaluwarsa.</p></div>
+            <div class="item-batch-actions">
+                <a class="button secondary" th:href="@{/items}">Kembali ke Barang</a>
+                <a class="button" sec:authorize="hasAnyRole('SUPER_ADMIN','OPERATIONAL_MANAGER','HEAD_WAREHOUSE','PURCHASING')" th:href="@{/goods-in(itemId=${item.sku})}">Tambah Batch</a>
+                <a class="button secondary" sec:authorize="hasAnyRole('SUPER_ADMIN','OPERATIONAL_MANAGER','HEAD_WAREHOUSE')" th:href="@{/goods-out(itemId=${item.sku})}">Barang Keluar</a>
+                <a class="button secondary" sec:authorize="hasAnyRole('SUPER_ADMIN','HEAD_WAREHOUSE')" th:href="@{/adjustments(itemId=${item.sku})}">Stock Opname</a>
+            </div>
+        </header>
+
+        <section class="item-batch-summary" aria-label="Ringkasan barang">
+            <article class="panel"><span>Stok sekarang</span><strong th:text="${item.currentStock + ' ' + item.baseUnit}">0 KG</strong></article>
+            <article class="panel"><span>Stok minimum</span><strong th:text="${item.minStock + ' ' + item.baseUnit}">0 KG</strong></article>
+            <article class="panel"><span>Konversi pembelian</span><strong th:text="${'1 ' + item.conversionUnit + ' = ' + item.conversionFactor + ' ' + item.baseUnit}">1 Box = 12 Pcs</strong></article>
+        </section>
+
+        <section class="panel table-wrap item-batch-table">
+            <h2>Riwayat Batch</h2>
+            <table>
+                <thead><tr><th>Batch</th><th>Stok awal</th><th>Sisa stok</th><th>Supplier</th><th>Kedaluwarsa</th><th>Sisa hari</th><th>Status</th><th>Dokumen</th></tr></thead>
+                <tbody>
+                <tr th:each="batch : ${batches}">
+                    <td th:text="${batch.batchNumber}">BATCH</td>
+                    <td th:text="${batch.initialQty + ' ' + batch.baseUnit}">0 KG</td>
+                    <td th:text="${batch.remainingQty + ' ' + batch.baseUnit}">0 KG</td>
+                    <td th:text="${batch.supplierName}">Supplier</td>
+                    <td th:text="${batch.expiredDate ?: '-'}">-</td>
+                    <td th:text="${batch.daysRemaining == null ? '-' : batch.daysRemaining}">-</td>
+                    <td><span class="badge" th:classappend="${batch.status == 'HABIS' ? 'badge-neutral' : (batch.status == 'EXPIRED' ? 'badge-danger' : (batch.status == 'WARNING' ? 'badge-warning' : 'badge-safe'))}" th:text="${batch.status}">AMAN</span></td>
+                    <td><a th:if="${batch.referenceDocumentPath != null}" th:href="${batch.referenceDocumentPath}" target="_blank" rel="noopener">Lihat gambar</a><span th:if="${batch.referenceDocumentPath == null}">-</span></td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(batches)}"><td colspan="8" class="empty">Belum ada batch untuk barang ini. Gunakan Tambah Batch untuk mencatat penerimaan pertama.</td></tr>
+                </tbody>
+            </table>
+        </section>
+    </main>
+</div>
+</body>
+</html>

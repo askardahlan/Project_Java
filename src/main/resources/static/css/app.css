@@ -248,6 +248,15 @@ body {
     outline: 3px solid #a7f3d0;
     border-color: #188253;
 }
+.quantity-input-group {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 104px;
+    gap: 8px;
+    min-width: 0;
+}
+.quantity-input-group input,
+.quantity-input-group select { min-width: 0; width: 100%; }
+.quantity-unit-select { padding-inline: 7px !important; }
 .form-actions {
     display: flex;
     flex-wrap: wrap;

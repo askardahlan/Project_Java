@@ -13,6 +13,8 @@ import java.util.List;
 public interface ItemRepository extends JpaRepository<Item, String> {
     List<Item> findAllByActiveTrueOrderByNameAsc();
     Optional<Item> findBySku(String sku);
+    boolean existsByNameIgnoreCase(String name);
+    boolean existsByNameIgnoreCaseAndSkuNot(String name, String sku); // untuk validasi saat Edit
     @Query("select i from Item i where i.currentStock <= i.minStock")
     List<Item> findAllWithLowStock();
     @Lock(LockModeType.PESSIMISTIC_WRITE)

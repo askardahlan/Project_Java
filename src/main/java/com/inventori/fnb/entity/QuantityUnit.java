@@ -43,6 +43,27 @@ public final class QuantityUnit {
         return baseQuantity.setScale(3, RoundingMode.UNNECESSARY);
     }
 
+    public static BigDecimal toBaseQuantity(BigDecimal enteredQuantity, String enteredUnit, String baseUnit) {
+        if (enteredQuantity == null || enteredUnit == null || enteredQuantity.signum() <= 0) {
+            throw new IllegalArgumentException("Jumlah harus lebih dari nol dan satuan wajib dipilih.");
+        }
+        String base = canonicalBaseUnit(baseUnit);
+        String input = canonicalBaseUnit(enteredUnit);
+        BigDecimal baseQuantity = switch (base) {
+            case "KG" -> input.equals("G") ? enteredQuantity.movePointLeft(3) : incompatibleUnit();
+            case "Liter" -> input.equals("ML") ? enteredQuantity.movePointLeft(3) : incompatibleUnit();
+            case "G" -> input.equals("G") ? enteredQuantity : incompatibleUnit();
+            case "ML" -> input.equals("ML") ? enteredQuantity : incompatibleUnit();
+            case "Pcs" -> input.equals("Pcs") ? enteredQuantity.setScale(0, RoundingMode.UNNECESSARY) : incompatibleUnit();
+            default -> input.equals(base) ? enteredQuantity : incompatibleUnit();
+        };
+        return baseQuantity.setScale(3, RoundingMode.UNNECESSARY);
+    }
+
+    private static BigDecimal incompatibleUnit() {
+        throw new IllegalArgumentException("Satuan input tidak sesuai dengan satuan dasar barang.");
+    }
+
     private static String normalize(String unit) {
         return unit.trim().toLowerCase(Locale.ROOT);
     }

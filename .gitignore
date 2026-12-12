@@ -35,3 +35,4 @@ build/
 ### VS Code ###
 .vscode/
 startup-error.log
+uploads/batch-references/
