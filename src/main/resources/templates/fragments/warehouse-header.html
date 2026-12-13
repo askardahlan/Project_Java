@@ -3,23 +3,23 @@
 <body>
 <header th:fragment="warehouseHeader(activePage)" sec:authorize="hasRole('HEAD_WAREHOUSE')" class="manager-header warehouse-header app-sidebar">
     <div class="manager-header-top">
-        <a th:href="@{/dashboard}" class="sidebar-brand"><span class="material-symbols-outlined" aria-hidden="true">warehouse</span><span>Inventori <strong>F&amp;B</strong></span></a>
+        <a th:href="@{/dashboard}" class="sidebar-brand"><span class="brand-badge"><img alt="" th:src="@{/images/icons/warehouse-icons.png}"></span><span>Inventori <strong>F&amp;B</strong></span></a>
         <div class="sidebar-account">
-            <a th:href="@{/dashboard#active-alerts}" aria-label="Lihat peringatan aktif"><span class="material-symbols-outlined" aria-hidden="true">notifications</span></a>
+            <a class="sidebar-user-badge" th:href="@{/dashboard#active-alerts}" aria-label="Lihat peringatan aktif"><img alt="" th:src="@{/images/icons/user-icons.png}"></a>
             <span class="sidebar-username"><span sec:authentication="name">warehouse</span> · Kepala Gudang</span>
             <form th:action="@{/logout}" method="post"><button type="submit"><span class="material-symbols-outlined" aria-hidden="true">logout</span><span>Keluar</span></button></form>
         </div>
     </div>
     <nav aria-label="Navigasi utama gudang"><div class="sidebar-nav">
-        <a class="manager-tab" th:classappend="${activePage == 'dashboard' ? ' active' : ''}" th:href="@{/dashboard}"><span class="material-symbols-outlined" aria-hidden="true">space_dashboard</span>Dashboard</a>
-        <a class="manager-tab" th:classappend="${activePage == 'items' ? ' active' : ''}" th:href="@{/items}"><span class="material-symbols-outlined" aria-hidden="true">inventory_2</span>Barang</a>
-        <a class="manager-tab" th:classappend="${activePage == 'suppliers' ? ' active' : ''}" th:href="@{/suppliers}"><span class="material-symbols-outlined" aria-hidden="true">local_shipping</span>Supplier</a>
-        <a class="manager-tab" th:classappend="${activePage == 'goods-in' ? ' active' : ''}" th:href="@{/goods-in}"><span class="material-symbols-outlined" aria-hidden="true">move_to_inbox</span>Barang Masuk</a>
-        <a class="manager-tab" th:classappend="${activePage == 'goods-out' ? ' active' : ''}" th:href="@{/goods-out}"><span class="material-symbols-outlined" aria-hidden="true">outbox</span>Barang Keluar</a>
-        <a class="manager-tab" th:classappend="${activePage == 'adjustments' ? ' active' : ''}" th:href="@{/adjustments}"><span class="material-symbols-outlined" aria-hidden="true">fact_check</span>Stock Opname</a>
-        <a class="manager-tab" th:classappend="${activePage == 'opname-results' ? ' active' : ''}" th:href="@{/adjustments/results}"><span class="material-symbols-outlined" aria-hidden="true">task_alt</span>Hasil Opname</a>
-        <a class="manager-tab" th:classappend="${activePage == 'packages' ? ' active' : ''}" th:href="@{/packages}"><span class="material-symbols-outlined" aria-hidden="true">restaurant_menu</span>Menu Paket</a>
-        <a class="manager-tab" th:classappend="${activePage == 'reports' ? ' active' : ''}" th:href="@{/reports/best-sellers}"><span class="material-symbols-outlined" aria-hidden="true">assessment</span>Laporan</a>
+        <a class="manager-tab" th:classappend="${activePage == 'dashboard' ? ' active' : ''}" th:href="@{/dashboard}"><img class="nav-icon" alt="" th:src="@{/images/icons/dashboard-icons.png}">Dashboard</a>
+        <a class="manager-tab" th:classappend="${activePage == 'items' ? ' active' : ''}" th:href="@{/items}"><img class="nav-icon" alt="" th:src="@{/images/icons/barang-icons.png}">Barang</a>
+        <a class="manager-tab" th:classappend="${activePage == 'suppliers' ? ' active' : ''}" th:href="@{/suppliers}"><img class="nav-icon" alt="" th:src="@{/images/icons/supplier-icons.png}">Supplier</a>
+        <a class="manager-tab" th:classappend="${activePage == 'goods-in' ? ' active' : ''}" th:href="@{/goods-in}"><img class="nav-icon" alt="" th:src="@{/images/icons/barang masuk - icons.png}">Barang Masuk</a>
+        <a class="manager-tab" th:classappend="${activePage == 'goods-out' ? ' active' : ''}" th:href="@{/goods-out}"><img class="nav-icon" alt="" th:src="@{/images/icons/barang keluar - icons.png}">Barang Keluar</a>
+        <a class="manager-tab" th:classappend="${activePage == 'adjustments' ? ' active' : ''}" th:href="@{/adjustments}"><img class="nav-icon" alt="" th:src="@{/images/icons/stock opname - icons.png}">Stock Opname</a>
+        <a class="manager-tab" th:classappend="${activePage == 'opname-results' ? ' active' : ''}" th:href="@{/adjustments/results}"><img class="nav-icon" alt="" th:src="@{/images/icons/hasil-opname.png}">Hasil Opname</a>
+        <a class="manager-tab" th:classappend="${activePage == 'packages' ? ' active' : ''}" th:href="@{/packages}"><img class="nav-icon" alt="" th:src="@{/images/icons/menu paket-icons.png}">Menu Paket</a>
+        <a class="manager-tab" th:classappend="${activePage == 'reports' ? ' active' : ''}" th:href="@{/reports/best-sellers}"><img class="nav-icon" alt="" th:src="@{/images/icons/Laporan-icons.png}">Laporan</a>
     </div></nav>
     <th:block th:replace="~{fragments/delete-confirmation :: modal}"></th:block>
 </header>

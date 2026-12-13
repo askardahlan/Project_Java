@@ -5,19 +5,20 @@
     <button class="mobile-menu-button" type="button" aria-controls="app-sidebar" aria-expanded="false" aria-label="Buka navigasi" id="mobile-menu-toggle"><span class="material-symbols-outlined" aria-hidden="true">menu</span></button>
     <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
     <nav class="sidebar" id="app-sidebar" aria-label="Navigasi utama">
-        <a class="brand sidebar-brand" th:href="@{/dashboard}"><span class="material-symbols-outlined" aria-hidden="true">storefront</span><span>Inventori <strong>F&amp;B</strong></span></a>
+        <a class="brand sidebar-brand" th:href="@{/dashboard}"><span class="brand-badge"><img alt="" th:src="@{/images/icons/warehouse-icons.png}"></span><span>Inventori <strong>F&amp;B</strong></span></a>
+        <div class="sidebar-identity"><span class="sidebar-user-badge"><img alt="" th:src="@{/images/icons/user-icons.png}"></span><span class="sidebar-username" sec:authentication="name">user</span></div>
         <span class="nav-section-label">MENU UTAMA</span>
-        <a class="sidebar-link" sec:authorize="hasAnyRole('SUPER_ADMIN','HEAD_WAREHOUSE','PURCHASING','CASHIER','OPERATIONAL_MANAGER','USER')" th:href="@{/dashboard}"><span class="material-symbols-outlined" aria-hidden="true">space_dashboard</span>Dashboard</a>
-        <a class="sidebar-link" sec:authorize="hasAnyRole('SUPER_ADMIN','HEAD_WAREHOUSE','PURCHASING','OPERATIONAL_MANAGER')" th:href="@{/items}"><span class="material-symbols-outlined" aria-hidden="true">inventory_2</span>Barang</a>
-        <a class="sidebar-link" sec:authorize="hasAnyRole('SUPER_ADMIN','OPERATIONAL_MANAGER','HEAD_WAREHOUSE','PURCHASING')" th:href="@{/suppliers}"><span class="material-symbols-outlined" aria-hidden="true">local_shipping</span>Supplier</a>
-        <a class="sidebar-link" sec:authorize="hasAnyRole('SUPER_ADMIN','OPERATIONAL_MANAGER','HEAD_WAREHOUSE','PURCHASING')" th:href="@{/goods-in}"><span class="material-symbols-outlined" aria-hidden="true">move_to_inbox</span>Barang Masuk</a>
-        <a class="sidebar-link" sec:authorize="hasAnyRole('SUPER_ADMIN','HEAD_WAREHOUSE','OPERATIONAL_MANAGER')" th:href="@{/goods-out}"><span class="material-symbols-outlined" aria-hidden="true">outbox</span>Barang Keluar</a>
-        <a class="sidebar-link" sec:authorize="hasAnyRole('SUPER_ADMIN','HEAD_WAREHOUSE')" th:href="@{/adjustments}"><span class="material-symbols-outlined" aria-hidden="true">fact_check</span>Stock Opname</a>
-        <a class="sidebar-link" sec:authorize="hasAnyRole('SUPER_ADMIN','OPERATIONAL_MANAGER','HEAD_WAREHOUSE')" th:href="@{/adjustments/results}"><span class="material-symbols-outlined" aria-hidden="true">task_alt</span>Hasil Opname</a>
-        <a class="sidebar-link" sec:authorize="hasAnyRole('SUPER_ADMIN','HEAD_WAREHOUSE','OPERATIONAL_MANAGER')" th:href="@{/packages}"><span class="material-symbols-outlined" aria-hidden="true">restaurant_menu</span>Menu Paket</a>
-        <a class="sidebar-link" sec:authorize="hasAnyRole('SUPER_ADMIN','CASHIER','OPERATIONAL_MANAGER')" th:href="@{/cashier}"><span class="material-symbols-outlined" aria-hidden="true">point_of_sale</span>Kasir</a>
-        <a class="sidebar-link" sec:authorize="hasRole('PURCHASING')" th:href="@{/reports/incoming}"><span class="material-symbols-outlined" aria-hidden="true">assessment</span>Laporan Barang Masuk</a>
-        <a class="sidebar-link" sec:authorize="hasAnyRole('SUPER_ADMIN','HEAD_WAREHOUSE','OPERATIONAL_MANAGER')" th:href="@{/reports/best-sellers}"><span class="material-symbols-outlined" aria-hidden="true">assessment</span>Laporan</a>
+        <a class="sidebar-link" sec:authorize="hasAnyRole('SUPER_ADMIN','HEAD_WAREHOUSE','PURCHASING','CASHIER','OPERATIONAL_MANAGER','USER')" th:href="@{/dashboard}"><img class="nav-icon" alt="" th:src="@{/images/icons/dashboard-icons.png}">Dashboard</a>
+        <a class="sidebar-link" sec:authorize="hasAnyRole('SUPER_ADMIN','HEAD_WAREHOUSE','PURCHASING','OPERATIONAL_MANAGER')" th:href="@{/items}"><img class="nav-icon" alt="" th:src="@{/images/icons/barang-icons.png}">Barang</a>
+        <a class="sidebar-link" sec:authorize="hasAnyRole('SUPER_ADMIN','OPERATIONAL_MANAGER','HEAD_WAREHOUSE','PURCHASING')" th:href="@{/suppliers}"><img class="nav-icon" alt="" th:src="@{/images/icons/supplier-icons.png}">Supplier</a>
+        <a class="sidebar-link" sec:authorize="hasAnyRole('SUPER_ADMIN','OPERATIONAL_MANAGER','HEAD_WAREHOUSE','PURCHASING')" th:href="@{/goods-in}"><img class="nav-icon" alt="" th:src="@{/images/icons/barang masuk - icons.png}">Barang Masuk</a>
+        <a class="sidebar-link" sec:authorize="hasAnyRole('SUPER_ADMIN','HEAD_WAREHOUSE','OPERATIONAL_MANAGER')" th:href="@{/goods-out}"><img class="nav-icon" alt="" th:src="@{/images/icons/barang keluar - icons.png}">Barang Keluar</a>
+        <a class="sidebar-link" sec:authorize="hasAnyRole('SUPER_ADMIN','HEAD_WAREHOUSE')" th:href="@{/adjustments}"><img class="nav-icon" alt="" th:src="@{/images/icons/stock opname - icons.png}">Stock Opname</a>
+        <a class="sidebar-link" sec:authorize="hasAnyRole('SUPER_ADMIN','OPERATIONAL_MANAGER','HEAD_WAREHOUSE')" th:href="@{/adjustments/results}"><img class="nav-icon" alt="" th:src="@{/images/icons/hasil-opname.png}">Hasil Opname</a>
+        <a class="sidebar-link" sec:authorize="hasAnyRole('SUPER_ADMIN','HEAD_WAREHOUSE','OPERATIONAL_MANAGER')" th:href="@{/packages}"><img class="nav-icon" alt="" th:src="@{/images/icons/menu paket-icons.png}">Menu Paket</a>
+        <a class="sidebar-link" sec:authorize="hasAnyRole('SUPER_ADMIN','CASHIER','OPERATIONAL_MANAGER')" th:href="@{/cashier}"><img class="nav-icon" alt="" th:src="@{/images/icons/kasir-icons.png}">Kasir</a>
+        <a class="sidebar-link" sec:authorize="hasRole('PURCHASING')" th:href="@{/reports/incoming}"><img class="nav-icon" alt="" th:src="@{/images/icons/Laporan-icons.png}">Laporan Barang Masuk</a>
+        <a class="sidebar-link" sec:authorize="hasAnyRole('SUPER_ADMIN','HEAD_WAREHOUSE','OPERATIONAL_MANAGER')" th:href="@{/reports/best-sellers}"><img class="nav-icon" alt="" th:src="@{/images/icons/Laporan-icons.png}">Laporan</a>
         <a class="sidebar-link" sec:authorize="hasRole('SUPER_ADMIN')" th:href="@{/users}"><span class="material-symbols-outlined" aria-hidden="true">manage_accounts</span>Pengguna &amp; Role</a>
         <form class="logout-form" th:action="@{/logout}" method="post"><button class="sidebar-link" type="submit"><span class="material-symbols-outlined" aria-hidden="true">logout</span>Keluar</button></form>
     </nav>

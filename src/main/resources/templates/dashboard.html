@@ -17,7 +17,7 @@
     <p class="notice success" role="status" aria-live="polite" th:if="${success}" th:text="${success}"></p>
     <p class="notice error" role="alert" aria-live="assertive" th:if="${error}" th:text="${error}"></p>
     <form th:action="@{/alerts/refresh}" method="post" class="toolbar" th:if="${canRunAlertCheck}">
-        <button class="button" type="submit">Jalankan Cek Alert &amp; Kirim Email Sekarang</button>
+        <button class="button alert-refresh-button" type="submit"><img class="btn-icon" alt="" th:src="@{/images/icons/alert -icons.png}">Jalankan Cek Alert &amp; Kirim Email Sekarang</button>
     </form>
     <section class="stats" aria-label="Ringkasan inventaris" th:if="${showInventoryDashboard}">
         <article class="stat-card kpi-neutral"><span>Jenis barang</span><strong th:text="${itemCount}">0</strong><small>Master barang aktif</small></article>

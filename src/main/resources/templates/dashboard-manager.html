@@ -20,8 +20,8 @@
                     <p class="local-mt-2 local-text-sm local-text-muted">Pantau kondisi stok dan tindak lanjuti peringatan operasional.</p>
                 </div>
                 <form th:action="@{/alerts/refresh}" method="post" class="local-shrink-0">
-                    <button type="submit" class="local-inline-flex local-w-full local-items-center local-justify-center local-gap-2 local-rounded-lg local-bg-primary local-px-4 local-py-3 local-text-sm local-font-semibold local-text-white local-shadow-sm local-transition local-hover-bg-emerald-900 local-sm-w-auto">
-                        <span class="material-symbols-outlined">notifications_active</span>Jalankan Cek Alert &amp; Kirim Email Sekarang
+                    <button type="submit" class="alert-refresh-button local-inline-flex local-w-full local-items-center local-justify-center local-gap-2 local-rounded-lg local-bg-primary local-px-4 local-py-3 local-text-sm local-font-semibold local-text-white local-shadow-sm local-transition local-hover-bg-emerald-900 local-sm-w-auto">
+                        <img class="btn-icon" alt="" th:src="@{/images/icons/alert -icons.png}">Jalankan Cek Alert &amp; Kirim Email Sekarang
                     </button>
                 </form>
             </section>

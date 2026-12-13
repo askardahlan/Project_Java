@@ -41,7 +41,7 @@ public class LowStockEmailService {
             throw new IllegalStateException("Stok barang sudah tidak berada di bawah batas minimum.");
         }
 
-        sendEmail("Peringatan stok menipis: " + item.getName(), summaryHtml(List.of(item)), item.getSku());
+        sendAllLowStockWarnings();
     }
 
     public int sendAllLowStockWarnings() {
@@ -76,19 +76,22 @@ public class LowStockEmailService {
         StringBuilder rows = new StringBuilder();
         for (Item item : lowStockItems) {
             String unit = escapeHtml(item.getBaseUnit());
-            rows.append("<tr><td style=\"padding:8px;border:1px solid #dbe3dd\">").append(escapeHtml(item.getName()))
+            rows.append("<tr><td style=\"padding:8px;border:1px solid #dbe3dd\">").append(escapeHtml(item.getSku()))
+                    .append("</td><td style=\"padding:8px;border:1px solid #dbe3dd\">").append(escapeHtml(item.getName()))
                     .append("</td><td style=\"padding:8px;border:1px solid #dbe3dd\">").append(item.getCurrentStock())
                     .append(" ").append(unit).append("</td><td style=\"padding:8px;border:1px solid #dbe3dd\">")
                     .append(item.getMinimumStock()).append(" ").append(unit).append("</td></tr>");
         }
         return "<div style=\"font-family:Arial,sans-serif;color:#17221c\"><h2 style=\"color:#113D2E\">Peringatan Stok Menipis</h2>"
                 + "<p>Barang berikut mencapai atau berada di bawah batas minimum:</p><table style=\"border-collapse:collapse;width:100%\"><thead><tr>"
-                + "<th align=\"left\" style=\"padding:8px;border:1px solid #dbe3dd\">Barang</th><th align=\"left\" style=\"padding:8px;border:1px solid #dbe3dd\">Stok saat ini</th>"
+                + "<th align=\"left\" style=\"padding:8px;border:1px solid #dbe3dd\">SKU</th><th align=\"left\" style=\"padding:8px;border:1px solid #dbe3dd\">Nama barang</th>"
+                + "<th align=\"left\" style=\"padding:8px;border:1px solid #dbe3dd\">Stok saat ini</th>"
                 + "<th align=\"left\" style=\"padding:8px;border:1px solid #dbe3dd\">Batas minimum</th></tr></thead><tbody>" + rows
                 + "</tbody></table><p>Mohon tinjau kebutuhan pengadaan atau pemakaian stok.</p></div>";
     }
 
     private String escapeHtml(String value) {
+        if (value == null) return "";
         return value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
                 .replace("\"", "&quot;").replace("'", "&#39;");
     }

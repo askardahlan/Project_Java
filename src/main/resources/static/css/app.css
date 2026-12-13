@@ -611,6 +611,18 @@ body:has(.manager-header) td {
     font-size: 20px;
     font-variation-settings: 'FILL' 0, 'wght' 450;
 }
+.nav-icon {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    object-fit: contain;
+}
+.sidebar a.sidebar-link,
+.manager-header.app-sidebar .manager-tab {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
 .sidebar a.sidebar-link:hover,
 .sidebar a:not(.brand):hover {
     background: #f3f7f4;
@@ -681,15 +693,6 @@ body:has(.manager-header) td {
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-}
-.manager-header.app-sidebar .sidebar-account > a {
-    display: grid;
-    width: 34px;
-    height: 34px;
-    place-items: center;
-    border: 1px solid #e5e7eb;
-    border-radius: 9px;
-    color: #6b7280;
 }
 .sidebar-username { flex: 1 1 120px; color: #6b7280; font-size: 12px; font-weight: 600; }
 .manager-header.app-sidebar .sidebar-account form { margin-left: auto; }
@@ -766,3 +769,31 @@ body:has(.manager-header) > main.manager-width {
     .manager-header.app-sidebar .manager-tab .material-symbols-outlined { font-size: 21px; }
     .manager-header.app-sidebar .sidebar-brand > .material-symbols-outlined { font-size: 22px; }
 }
+
+.sidebar .brand-badge,
+.manager-header.app-sidebar .brand-badge {
+    display: flex;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9px;
+    background: #113d2e;
+}
+.brand-badge img { display: block; width: 20px; height: 20px; object-fit: contain; }
+.sidebar-user-badge {
+    display: flex;
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    background: #fff;
+}
+.sidebar-user-badge img { display: block; width: 18px; height: 18px; object-fit: contain; }
+.sidebar-identity { display: flex; align-items: center; gap: 9px; margin: 0 8px 18px; }
+.alert-refresh-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.btn-icon { width: 18px; height: 18px; object-fit: contain; flex-shrink: 0; }
