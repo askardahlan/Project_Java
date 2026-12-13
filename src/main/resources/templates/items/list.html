@@ -33,7 +33,8 @@
             <article class="item-card" th:each="item : ${items}">
                                 <div class="item-card-main">
                     <div class="item-card-art" aria-hidden="true"
-                         th:switch="${#strings.toLowerCase(#strings.trim(item.name))}">
+                         th:switch="${item.imagePath != null ? 'uploaded' : #strings.toLowerCase(#strings.trim(item.name))}">
+                        <img th:case="'uploaded'" th:src="${item.imagePath}" th:alt="${item.name}">
                         <img th:case="'es jeruk'"
                              th:src="@{/images/items/Air Jeruk Peras.jpg}"
                              th:alt="${item.name}">

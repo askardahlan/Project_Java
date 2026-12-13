@@ -142,6 +142,10 @@
 }
 .item-form input:focus, .item-form select:focus { outline: 3px solid #a7f3d0; border-color: #188253; }
 .item-form .form-actions { grid-column: 1 / -1; justify-content: flex-end; }
+.item-image-field { grid-column: 1 / -1; }
+.item-image-preview { display: block; width: 160px; height: 120px; margin-top: 8px; border: 1px solid #cbd8cf; border-radius: 8px; object-fit: contain; background: #f8faf9; }
+.item-image-preview[hidden] { display: none; }
+.item-detail-image { width: 72px; height: 72px; border: 1px solid #d8e2da; border-radius: 12px; object-fit: cover; }
 .item-empty-state {
     grid-column: 1 / -1;
     padding: 52px 20px;

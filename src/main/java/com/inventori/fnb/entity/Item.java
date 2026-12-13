@@ -28,6 +28,8 @@ public class Item {
     private boolean perishable;
     @Column(nullable = false)
     private boolean active = true;
+    @Column(name = "image_path", length = 255)
+    private String imagePath;
 
     protected Item() {}
     public Item(String sku, String name, Category category, String baseUnit, String conversionUnit,
@@ -48,6 +50,8 @@ public class Item {
     public BigDecimal getMinimumStock() { return minStock; }
     public boolean isPerishable() { return perishable; }
     public boolean isActive() { return active; }
+    public String getImagePath() { return imagePath; }
+    public void setImagePath(String imagePath) { this.imagePath = imagePath; }
     public void update(String sku, String name, Category category, String baseUnit, String conversionUnit,
                        BigDecimal conversionFactor, BigDecimal minStock, boolean perishable) {
         if (!this.sku.equals(sku)) throw new IllegalArgumentException("SKU tidak dapat diubah karena menjadi kunci barang.");

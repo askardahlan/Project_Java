@@ -7,6 +7,7 @@ import com.inventori.fnb.entity.Item;
 import com.inventori.fnb.entity.QuantityUnit;
 import com.inventori.fnb.repository.ItemBatchRepository;
 import com.inventori.fnb.service.MasterDataService;
+import com.inventori.fnb.service.ItemImageStorageService;
 import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
@@ -19,8 +20,9 @@ import java.math.BigDecimal;
 public class ItemWebController {
     private final MasterDataService masterData;
     private final ItemBatchRepository batches;
-    public ItemWebController(MasterDataService masterData, ItemBatchRepository batches) {
-        this.masterData = masterData; this.batches = batches;
+    private final ItemImageStorageService itemImages;
+    public ItemWebController(MasterDataService masterData, ItemBatchRepository batches, ItemImageStorageService itemImages) {
+        this.masterData = masterData; this.batches = batches; this.itemImages = itemImages;
     }
 
     @GetMapping
@@ -40,14 +42,18 @@ public class ItemWebController {
     public String create(@RequestParam String sku, @RequestParam String name,
                          @RequestParam Item.Category category, @RequestParam String baseUnit,
                          @RequestParam String minStock, @RequestParam boolean perishable,
+                         @RequestParam(required = false) org.springframework.web.multipart.MultipartFile imageFile,
                          RedirectAttributes flash) {
+        String imagePath = null;
         try {
             BigDecimal enteredMinimum = parseMinimumStock(minStock);
             BigDecimal minimumInBaseUnit = QuantityUnit.toBaseQuantityAllowZero(enteredMinimum, baseUnit, baseUnit);
-            masterData.createItem(sku, name, category, baseUnit, minimumInBaseUnit, perishable);
+            imagePath = itemImages.store(imageFile);
+            masterData.createItem(sku, name, category, baseUnit, minimumInBaseUnit, perishable, imagePath);
             flash.addFlashAttribute("success", "Barang berhasil ditambahkan.");
             return "redirect:/items";
         } catch (RuntimeException exception) {
+            itemImages.delete(imagePath);
             flash.addFlashAttribute("error", SafeErrorMessage.from(exception));
             return "redirect:/items/new";
         }

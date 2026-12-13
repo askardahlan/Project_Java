@@ -14,6 +14,7 @@
     <header th:replace="~{fragments/warehouse-header :: warehouseHeader('items')}"></header>
     <main class="content item-page">
         <header class="page-header">
+            <img th:if="${item.imagePath != null}" class="item-detail-image" th:src="${item.imagePath}" th:alt="${item.name}">
             <div><p class="eyebrow" th:text="${item.sku}">SKU</p><h1 th:text="${item.name}">Nama barang</h1><p>Pelacakan seluruh batch, termasuk batch habis dan kedaluwarsa.</p></div>
             <div class="item-batch-actions">
                 <a class="button secondary" th:href="@{/items}">Kembali ke Barang</a>

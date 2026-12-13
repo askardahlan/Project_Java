@@ -44,6 +44,14 @@ public class MasterDataService {
         return inventoryService.createItem(sku, name, category, baseUnit, minimumStock, perishable);
     }
 
+    @Transactional
+    public Item createItem(String sku, String name, Item.Category category, String baseUnit,
+                           BigDecimal minimumStock, boolean perishable, String imagePath) {
+        Item item = inventoryService.createItem(sku, name, category, baseUnit, minimumStock, perishable);
+        item.setImagePath(imagePath);
+        return item;
+    }
+
     @Transactional(readOnly = true)
     public java.util.List<Item> activeItems() { return items.findAllByActiveTrueOrderByNameAsc(); }
 
