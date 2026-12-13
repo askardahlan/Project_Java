@@ -11,7 +11,7 @@ body.manager-body, body.warehouse-body, body.cashier-body {
     min-height: 100vh;
     color: var(--dashboard-ink);
     background: var(--dashboard-surface);
-    font-family: Inter, "Segoe UI", Arial, sans-serif;
+    font-family: "Segoe UI", system-ui, Arial, sans-serif;
 }
 .manager-width { width: min(1280px, calc(100% - 32px)); margin-inline: auto; }
 .manager-header { position: sticky; top: 0; z-index: 30; border-bottom: 1px solid var(--dashboard-line); background: #fff; }
@@ -32,10 +32,10 @@ body.manager-body, body.warehouse-body, body.cashier-body {
 .manager-header-top > div > div > span:last-child { color: var(--dashboard-ink); font-size: 12px; font-weight: 600; }
 .manager-header form button { min-height: 40px; padding: 8px 12px; border: 1px solid var(--dashboard-line); border-radius: 8px; background: #fff; color: var(--dashboard-muted); font: inherit; font-weight: 600; cursor: pointer; }
 .manager-header form button:hover { background: var(--dashboard-surface); }
-.manager-header .material-symbols-outlined { font-family: Arial, sans-serif; font-size: 16px; line-height: 1; }
+.manager-header .material-symbols-outlined { display: inline-flex; width: 20px; height: 20px; align-items: center; justify-content: center; line-height: 1; }
 .manager-body .manager-width, .warehouse-body .manager-width, .cashier-body .manager-width { width: min(1280px, calc(100% - 32px)); margin-inline: auto; }
 .manager-body main, .warehouse-body main, .cashier-body main { display: flex; flex-direction: column; gap: 24px; padding-top: 24px; padding-bottom: 32px; }
-.manager-body .material-symbols-outlined, .warehouse-body .material-symbols-outlined, .cashier-body .material-symbols-outlined { font-size: 20px; line-height: 1; vertical-align: middle; }
+.manager-body .material-symbols-outlined, .warehouse-body .material-symbols-outlined, .cashier-body .material-symbols-outlined { display: inline-flex; width: 20px; height: 20px; align-items: center; justify-content: center; line-height: 1; vertical-align: middle; }
 .manager-body h1, .warehouse-body h1, .cashier-body h1 { margin: 0; font-size: clamp(25px, 3vw, 32px); letter-spacing: -.025em; }
 .manager-body h2, .warehouse-body h2, .cashier-body h2 { margin: 0; }
 .manager-body p, .warehouse-body p, .cashier-body p { margin-top: 8px; margin-bottom: 0; }
@@ -83,7 +83,6 @@ body.manager-body, body.warehouse-body, body.cashier-body {
 .cashier-body main > section { min-height: 130px; }
 .cashier-body main > section:last-child > p { color: var(--dashboard-primary); font-size: 36px; font-weight: 700; }
 .dashboard-generic .content { padding-top: 34px; }
-.manager-body .material-symbols-outlined, .warehouse-body .material-symbols-outlined, .cashier-body .material-symbols-outlined { font-family: Arial, sans-serif; }
 
 /* Offline equivalents for the dashboard's former layout and color utilities. */
 .local-flex { display: flex; }
@@ -154,7 +153,7 @@ body.manager-body, body.warehouse-body, body.cashier-body {
 .local-border-amber-300 { border-color: #fcd34d; }
 .alert-row[hidden], .warehouse-alert[hidden] { display: none; }
 .warehouse-filter[aria-selected="true"], .alert-filter[aria-selected="true"] { background: var(--dashboard-primary); color: white; }
-.material-symbols-outlined { display: inline-block; font-family: Arial, sans-serif; font-size: 16px; font-weight: 700; line-height: 1; }
+.material-symbols-outlined { display: inline-flex; width: 20px; height: 20px; align-items: center; justify-content: center; line-height: 1; }
 
 @media (min-width: 640px) {
     .manager-width { width: min(1280px, calc(100% - 32px)); }
@@ -226,7 +225,7 @@ body.manager-body, body.warehouse-body, body.cashier-body {
 .local-mb-8 { margin-bottom: 32px; }
 .local-tracking-tight { letter-spacing: -.025em; }
 .local-tracking--14em { letter-spacing: .14em; }
-.local-font-sans { font-family: Inter, "Segoe UI", Arial, sans-serif; }
+.local-font-sans { font-family: "Segoe UI", system-ui, Arial, sans-serif; }
 .local-font-display { font-family: "Segoe UI", Arial, sans-serif; }
 .local-font-mono { font-family: Consolas, monospace; }
 .local-antialiased { -webkit-font-smoothing: antialiased; }
@@ -256,4 +255,4 @@ body.manager-body, body.warehouse-body, body.cashier-body {
     .local-md-grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 .local-text-base-important { font-size: 14px; }
-.material-symbols-outlined { width: 1em; height: 1em; overflow: hidden; font-size: 0 !important; }
+.material-symbols-outlined { overflow: visible; font-size: 0 !important; }

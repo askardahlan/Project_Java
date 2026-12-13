@@ -17,6 +17,10 @@ Flyway memakai lokasi `db/migration-mysql` dan tabel riwayat `flyway_schema_hist
 
 Dashboard REST API tersedia di `http://localhost:8080/api/v1`; Swagger UI tersedia di `/swagger-ui.html`.
 
+## Aset frontend offline
+
+Halaman aplikasi tidak memuat Tailwind atau Google Fonts dari CDN. Kelas utility yang dipakai template disediakan lokal di `src/main/resources/static/css/tailwind-offline.css`, font memakai font sistem, dan ikon memakai sprite SVG lokal.
+
 ## Menjalankan dengan Docker
 
 `docker compose up --build` menjalankan aplikasi yang terhubung ke MariaDB host melalui `host.docker.internal`. Pastikan MariaDB mengizinkan koneksi dari Docker Desktop dan kredensial `DB_USERNAME`/`DB_PASSWORD` mempunyai akses ke `fnb_inventory`. Untuk XAMPP lokal, menjalankan `./run-local.ps1` lebih sederhana.
