@@ -29,6 +29,13 @@ public class ItemWebController {
     @GetMapping("/new")
     public String createForm(Model model) { model.addAttribute("categories", Item.Category.values()); return "items/form"; }
 
+    @GetMapping("/{id}/edit")
+    public String editForm(@PathVariable String id, Model model) {
+        model.addAttribute("item", masterData.activeItem(id));
+        model.addAttribute("categories", Item.Category.values());
+        return "items/form";
+    }
+
     @PostMapping
     public String create(@RequestParam String sku, @RequestParam String name,
                          @RequestParam Item.Category category, @RequestParam String baseUnit,
@@ -43,6 +50,23 @@ public class ItemWebController {
         } catch (RuntimeException exception) {
             flash.addFlashAttribute("error", SafeErrorMessage.from(exception));
             return "redirect:/items/new";
+        }
+    }
+
+    @PostMapping("/{id}/edit")
+    public String update(@PathVariable String id, @RequestParam String name,
+                         @RequestParam Item.Category category, @RequestParam String baseUnit,
+                         @RequestParam String minStock, @RequestParam boolean perishable,
+                         RedirectAttributes flash) {
+        try {
+            BigDecimal enteredMinimum = parseMinimumStock(minStock);
+            BigDecimal minimumInBaseUnit = QuantityUnit.toBaseQuantityAllowZero(enteredMinimum, baseUnit, baseUnit);
+            masterData.updateItem(id, name, category, baseUnit, minimumInBaseUnit, perishable);
+            flash.addFlashAttribute("success", "Barang berhasil diperbarui.");
+            return "redirect:/items";
+        } catch (RuntimeException exception) {
+            flash.addFlashAttribute("error", SafeErrorMessage.from(exception));
+            return "redirect:/items/" + id + "/edit";
         }
     }
 

@@ -105,6 +105,7 @@
 }
 .item-card-actions { display: flex; min-width: 0; flex: 0 0 auto; align-items: center; justify-content: flex-end; gap: 6px; }
 .item-batch-link,
+.item-edit-link,
 .item-deactivate-button {
     display: inline-flex;
     min-height: 25px;
@@ -123,6 +124,7 @@
     cursor: pointer;
 }
 .item-batch-link:hover,
+.item-edit-link:hover,
 .item-deactivate-button:hover { background: #eaf4e9; color: #173f20; }
 .item-card-actions form { display: flex; flex: 0 0 auto; margin: 0; }
 .item-deactivate-button { color: #a12f2a; white-space: nowrap; }

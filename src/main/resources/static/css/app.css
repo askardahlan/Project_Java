@@ -523,3 +523,212 @@ body:has(.manager-header) td {
 .manager-header .manager-header-top > div > div > span:first-child .material-symbols-outlined {
     color: #fff;
 }
+
+/* Shared fixed white sidebar navigation */
+.sidebar {
+    z-index: 70;
+    width: 256px;
+    padding: 22px 14px;
+    border-right: 1px solid #e5e7eb;
+    background: #fff;
+    color: #6b7280;
+    box-shadow: none;
+}
+.sidebar .brand,
+.sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 24px;
+    color: #111827;
+    font-size: 18px;
+    font-weight: 700;
+    text-decoration: none;
+}
+.sidebar-brand > .material-symbols-outlined {
+    color: #228b5b;
+    font-size: 23px;
+}
+.sidebar-brand strong { color: #228b5b; }
+.sidebar .nav-section-label {
+    padding: 0 12px 8px;
+    color: #9ca3af;
+    font-size: 10px;
+}
+.sidebar a.sidebar-link,
+.sidebar a:not(.brand) {
+    display: flex;
+    min-height: 42px;
+    align-items: center;
+    gap: 12px;
+    margin: 3px 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    color: #6b7280;
+    font-size: 14px;
+    font-weight: 500;
+    text-align: left;
+    text-decoration: none;
+    transition: color .15s ease, background-color .15s ease;
+}
+.sidebar a.sidebar-link .material-symbols-outlined,
+.sidebar a:not(.brand) .material-symbols-outlined {
+    color: currentColor;
+    font-size: 20px;
+    font-variation-settings: 'FILL' 0, 'wght' 450;
+}
+.sidebar a.sidebar-link:hover,
+.sidebar a:not(.brand):hover {
+    background: #f3f7f4;
+    color: #4b5563;
+}
+.sidebar a.sidebar-link.active,
+.sidebar a:not(.brand).active,
+.manager-header .manager-tab.active {
+    border: 0;
+    background: #e8f5ee;
+    color: #2e8b57;
+}
+.sidebar .logout-form { margin-top: auto; border-top: 1px solid #e5e7eb; padding-top: 12px; }
+.sidebar .logout-form button.sidebar-link {
+    display: flex;
+    width: 100%;
+    min-height: 42px;
+    align-items: center;
+    gap: 12px;
+    margin: 3px 0;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: #6b7280;
+    font: inherit;
+    font-size: 14px;
+    text-align: left;
+    cursor: pointer;
+}
+.sidebar .logout-form button.sidebar-link:hover { background: #f3f7f4; color: #4b5563; }
+.mobile-menu-button {
+    border: 1px solid #e5e7eb;
+    background: #fff;
+    color: #2e8b57;
+    box-shadow: 0 4px 14px #0f172a12;
+}
+
+.manager-header.app-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 50;
+    display: flex;
+    width: 256px;
+    height: 100vh;
+    flex-direction: column;
+    overflow-y: auto;
+    padding: 22px 14px;
+    border: 0;
+    border-right: 1px solid #e5e7eb;
+    background: #fff;
+    box-shadow: none;
+}
+.manager-header.app-sidebar .manager-header-top {
+    display: flex;
+    width: 100%;
+    height: auto;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    margin: 0 0 14px;
+    padding: 0 8px 16px;
+    border-bottom: 1px solid #e5e7eb;
+}
+.manager-header.app-sidebar .sidebar-brand { margin: 0 0 18px; }
+.manager-header.app-sidebar .sidebar-account {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+.manager-header.app-sidebar .sidebar-account > a {
+    display: grid;
+    width: 34px;
+    height: 34px;
+    place-items: center;
+    border: 1px solid #e5e7eb;
+    border-radius: 9px;
+    color: #6b7280;
+}
+.sidebar-username { flex: 1 1 120px; color: #6b7280; font-size: 12px; font-weight: 600; }
+.manager-header.app-sidebar .sidebar-account form { margin-left: auto; }
+.manager-header.app-sidebar .sidebar-account form button {
+    display: inline-flex;
+    min-height: 34px;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    border: 1px solid #e5e7eb;
+    border-radius: 9px;
+    background: #fff;
+    color: #6b7280;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+.manager-header.app-sidebar nav { width: 100%; border: 0; background: transparent; }
+.manager-header.app-sidebar nav > .sidebar-nav {
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 3px;
+    overflow: visible;
+}
+.manager-header.app-sidebar .manager-tab {
+    display: flex;
+    min-height: 42px;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 10px;
+    color: #6b7280;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: normal;
+}
+.manager-header.app-sidebar .manager-tab:hover { background: #f3f7f4; color: #4b5563; }
+.manager-header.app-sidebar .manager-tab.active { background: #e8f5ee; color: #2e8b57; }
+.manager-header.app-sidebar .manager-tab .material-symbols-outlined { color: currentColor; font-size: 20px; }
+.manager-header.app-sidebar .manager-width { width: 100%; margin: 0; }
+.manager-header .material-symbols-outlined { font-family: 'Material Symbols Outlined', sans-serif; }
+body:has(.manager-header) .navigation-root { display: none; }
+body:has(.manager-header) .content {
+    width: min(1280px, calc(100% - 304px));
+    margin: 0 24px 0 280px;
+    padding: 24px 0 48px;
+}
+body:has(.manager-header) > main.manager-width {
+    width: min(1280px, calc(100% - 304px));
+    margin: 0 24px 0 280px;
+}
+
+@media (max-width: 760px) {
+    body:has(.manager-header) .content,
+    body:has(.manager-header) > main.manager-width {
+        width: calc(100% - 96px);
+        margin: 0 12px 0 84px;
+        padding-top: 20px;
+    }
+    .manager-header.app-sidebar { width: 72px; align-items: center; padding: 18px 6px; }
+    .manager-header.app-sidebar .manager-header-top { align-items: center; padding-inline: 0; }
+    .manager-header.app-sidebar .sidebar-brand { margin-bottom: 12px; }
+    .manager-header.app-sidebar .sidebar-brand > span:last-child,
+    .manager-header.app-sidebar .sidebar-account .sidebar-username,
+    .manager-header.app-sidebar .sidebar-account form button > span:last-child,
+    .manager-header.app-sidebar .manager-tab { font-size: 0; }
+    .manager-header.app-sidebar .sidebar-account { justify-content: center; }
+    .manager-header.app-sidebar .sidebar-account > a,
+    .manager-header.app-sidebar .sidebar-account form button { width: 36px; justify-content: center; padding: 0; }
+    .manager-header.app-sidebar .manager-tab { justify-content: center; padding: 10px 6px; }
+    .manager-header.app-sidebar .manager-tab .material-symbols-outlined { font-size: 21px; }
+    .manager-header.app-sidebar .sidebar-brand > .material-symbols-outlined { font-size: 22px; }
+}

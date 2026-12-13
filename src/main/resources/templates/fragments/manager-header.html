@@ -1,43 +1,32 @@
 <!doctype html>
 <html lang="id" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <body>
-<header th:fragment="managerHeader(activePage)" sec:authorize="hasAnyRole('OPERATIONAL_MANAGER','SUPER_ADMIN','PURCHASING')" class="manager-header local-sticky local-top-0 local-z-30 local-border-b local-border-line local-bg-white">
-    <div class="manager-header-top manager-width local-flex local-h-16 local-items-center local-justify-between local-gap-3">
-        <a th:href="@{/dashboard}" class="local-flex local-shrink-0 local-items-center local-gap-2-5 local-text-ink local-no-underline">
-            <span class="local-flex local-h-9 local-w-9 local-items-center local-justify-center local-rounded-lg local-bg-primary local-text-white"><span class="material-symbols-outlined">storefront</span></span>
-            <span class="local-font-display local-text-lg local-font-bold local-tracking-tight">Inventori <span class="local-text-brand">F&amp;B</span></span>
+<header th:fragment="managerHeader(activePage)" sec:authorize="hasAnyRole('OPERATIONAL_MANAGER','SUPER_ADMIN','PURCHASING')" class="manager-header app-sidebar">
+    <div class="manager-header-top">
+        <a th:href="@{/dashboard}" class="sidebar-brand">
+            <span class="material-symbols-outlined" aria-hidden="true">storefront</span>
+            <span>Inventori <strong>F&amp;B</strong></span>
         </a>
-        <div class="local-flex local-items-center local-gap-2">
-            <a th:href="@{/dashboard#active-alerts}" class="local-relative local-inline-flex local-h-10 local-w-10 local-items-center local-justify-center local-rounded-full local-border local-border-line local-bg-white local-text-muted local-no-underline local-hover-bg-surface" aria-label="Lihat peringatan aktif">
-                <span class="material-symbols-outlined">notifications</span>
-            </a>
-            <div class="local-hidden local-items-center local-gap-2 local-rounded-full local-border local-border-line local-bg-surface local-py-1 local-pl-1 local-pr-3 local-sm-flex">
-                <span class="local-flex local-h-7 local-w-7 local-items-center local-justify-center local-rounded-full local-bg-primary local-text-white"><span class="material-symbols-outlined local-text-base-important">person</span></span>
-                <span class="local-text-xs local-font-semibold local-text-ink" sec:authentication="name">manager</span>
-            </div>
-            <form th:action="@{/logout}" method="post">
-                <button type="submit" class="local-inline-flex local-h-10 local-items-center local-gap-2 local-rounded-lg local-border local-border-line local-bg-white local-px-3 local-text-sm local-font-semibold local-text-muted local-hover-bg-surface">
-                    <span class="material-symbols-outlined">logout</span><span class="local-hidden local-sm-inline">Keluar</span>
-                </button>
-            </form>
+        <div class="sidebar-account">
+            <a th:href="@{/dashboard#active-alerts}" aria-label="Lihat peringatan aktif"><span class="material-symbols-outlined" aria-hidden="true">notifications</span></a>
+            <span class="sidebar-username" sec:authentication="name">manager</span>
+            <form th:action="@{/logout}" method="post"><button type="submit"><span class="material-symbols-outlined" aria-hidden="true">logout</span><span>Keluar</span></button></form>
         </div>
     </div>
-    <nav aria-label="Navigasi utama" class="local-border-t local-border-line local-bg-white">
-        <div class="manager-width local-flex local-items-center local-gap-1 local-overflow-x-auto">
-            <a sec:authorize="hasAnyRole('SUPER_ADMIN','OPERATIONAL_MANAGER','HEAD_WAREHOUSE','PURCHASING','CASHIER','USER')" class="manager-tab" th:classappend="${activePage == 'dashboard' ? ' active' : ''}" th:href="@{/dashboard}" th:attr="aria-current=${activePage == 'dashboard' ? 'page' : null}"><span class="material-symbols-outlined">space_dashboard</span>Dashboard</a>
-            <a sec:authorize="hasAnyRole('SUPER_ADMIN','OPERATIONAL_MANAGER','HEAD_WAREHOUSE','PURCHASING')" class="manager-tab" th:classappend="${activePage == 'items' ? ' active' : ''}" th:href="@{/items}" th:attr="aria-current=${activePage == 'items' ? 'page' : null}"><span class="material-symbols-outlined">inventory_2</span>Barang</a>
-            <a sec:authorize="hasAnyRole('SUPER_ADMIN','OPERATIONAL_MANAGER','HEAD_WAREHOUSE','PURCHASING')" class="manager-tab" th:classappend="${activePage == 'suppliers' ? ' active' : ''}" th:href="@{/suppliers}" th:attr="aria-current=${activePage == 'suppliers' ? 'page' : null}"><span class="material-symbols-outlined">local_shipping</span>Supplier</a>
-            <a sec:authorize="hasAnyRole('SUPER_ADMIN','OPERATIONAL_MANAGER','HEAD_WAREHOUSE','PURCHASING')" class="manager-tab" th:classappend="${activePage == 'goods-in' ? ' active' : ''}" th:href="@{/goods-in}" th:attr="aria-current=${activePage == 'goods-in' ? 'page' : null}"><span class="material-symbols-outlined">move_to_inbox</span>Barang Masuk</a>
-            <a sec:authorize="hasAnyRole('SUPER_ADMIN','HEAD_WAREHOUSE','OPERATIONAL_MANAGER')" class="manager-tab" th:classappend="${activePage == 'goods-out' ? ' active' : ''}" th:href="@{/goods-out}" th:attr="aria-current=${activePage == 'goods-out' ? 'page' : null}"><span class="material-symbols-outlined">outbox</span>Barang Keluar</a>
-            <a sec:authorize="hasAnyRole('SUPER_ADMIN','HEAD_WAREHOUSE')" class="manager-tab" th:classappend="${activePage == 'adjustments' ? ' active' : ''}" th:href="@{/adjustments}" th:attr="aria-current=${activePage == 'adjustments' ? 'page' : null}"><span class="material-symbols-outlined">fact_check</span>Stock Opname</a>
-            <a sec:authorize="hasAnyRole('SUPER_ADMIN','OPERATIONAL_MANAGER','HEAD_WAREHOUSE')" class="manager-tab" th:classappend="${activePage == 'opname-results' ? ' active' : ''}" th:href="@{/adjustments/results}" th:attr="aria-current=${activePage == 'opname-results' ? 'page' : null}"><span class="material-symbols-outlined">task_alt</span>Hasil Opname</a>
-            <a sec:authorize="hasAnyRole('SUPER_ADMIN','HEAD_WAREHOUSE','OPERATIONAL_MANAGER')" class="manager-tab" th:classappend="${activePage == 'packages' ? ' active' : ''}" th:href="@{/packages}" th:attr="aria-current=${activePage == 'packages' ? 'page' : null}"><span class="material-symbols-outlined">restaurant_menu</span>Menu Paket</a>
-            <a sec:authorize="hasAnyRole('SUPER_ADMIN','OPERATIONAL_MANAGER','CASHIER')" class="manager-tab" th:classappend="${activePage == 'cashier' ? ' active' : ''}" th:href="@{/cashier}" th:attr="aria-current=${activePage == 'cashier' ? 'page' : null}"><span class="material-symbols-outlined">point_of_sale</span>Kasir</a>
-            <a sec:authorize="hasRole('PURCHASING')" class="manager-tab" th:classappend="${activePage == 'reports' ? ' active' : ''}" th:href="@{/reports/incoming}" th:attr="aria-current=${activePage == 'reports' ? 'page' : null}"><span class="material-symbols-outlined">assessment</span>Laporan Barang Masuk</a>
-            <a sec:authorize="hasAnyRole('SUPER_ADMIN','OPERATIONAL_MANAGER','HEAD_WAREHOUSE')" class="manager-tab" th:classappend="${activePage == 'reports' ? ' active' : ''}" th:href="@{/reports/best-sellers}" th:attr="aria-current=${activePage == 'reports' ? 'page' : null}"><span class="material-symbols-outlined">assessment</span>Laporan</a>
-            <a sec:authorize="hasRole('SUPER_ADMIN')" class="manager-tab" th:classappend="${activePage == 'users' ? ' active' : ''}" th:href="@{/users}" th:attr="aria-current=${activePage == 'users' ? 'page' : null}"><span class="material-symbols-outlined">manage_accounts</span>Pengguna &amp; Role</a>
-        </div>
-    </nav>
+    <nav aria-label="Navigasi utama"><div class="sidebar-nav">
+        <a sec:authorize="hasAnyRole('SUPER_ADMIN','OPERATIONAL_MANAGER','HEAD_WAREHOUSE','PURCHASING','CASHIER','USER')" class="manager-tab" th:classappend="${activePage == 'dashboard' ? ' active' : ''}" th:href="@{/dashboard}"><span class="material-symbols-outlined" aria-hidden="true">space_dashboard</span>Dashboard</a>
+        <a sec:authorize="hasAnyRole('SUPER_ADMIN','OPERATIONAL_MANAGER','HEAD_WAREHOUSE','PURCHASING')" class="manager-tab" th:classappend="${activePage == 'items' ? ' active' : ''}" th:href="@{/items}"><span class="material-symbols-outlined" aria-hidden="true">inventory_2</span>Barang</a>
+        <a sec:authorize="hasAnyRole('SUPER_ADMIN','OPERATIONAL_MANAGER','HEAD_WAREHOUSE','PURCHASING')" class="manager-tab" th:classappend="${activePage == 'suppliers' ? ' active' : ''}" th:href="@{/suppliers}"><span class="material-symbols-outlined" aria-hidden="true">local_shipping</span>Supplier</a>
+        <a sec:authorize="hasAnyRole('SUPER_ADMIN','OPERATIONAL_MANAGER','HEAD_WAREHOUSE','PURCHASING')" class="manager-tab" th:classappend="${activePage == 'goods-in' ? ' active' : ''}" th:href="@{/goods-in}"><span class="material-symbols-outlined" aria-hidden="true">move_to_inbox</span>Barang Masuk</a>
+        <a sec:authorize="hasAnyRole('SUPER_ADMIN','HEAD_WAREHOUSE','OPERATIONAL_MANAGER')" class="manager-tab" th:classappend="${activePage == 'goods-out' ? ' active' : ''}" th:href="@{/goods-out}"><span class="material-symbols-outlined" aria-hidden="true">outbox</span>Barang Keluar</a>
+        <a sec:authorize="hasAnyRole('SUPER_ADMIN','HEAD_WAREHOUSE')" class="manager-tab" th:classappend="${activePage == 'adjustments' ? ' active' : ''}" th:href="@{/adjustments}"><span class="material-symbols-outlined" aria-hidden="true">fact_check</span>Stock Opname</a>
+        <a sec:authorize="hasAnyRole('SUPER_ADMIN','OPERATIONAL_MANAGER','HEAD_WAREHOUSE')" class="manager-tab" th:classappend="${activePage == 'opname-results' ? ' active' : ''}" th:href="@{/adjustments/results}"><span class="material-symbols-outlined" aria-hidden="true">task_alt</span>Hasil Opname</a>
+        <a sec:authorize="hasAnyRole('SUPER_ADMIN','HEAD_WAREHOUSE','OPERATIONAL_MANAGER')" class="manager-tab" th:classappend="${activePage == 'packages' ? ' active' : ''}" th:href="@{/packages}"><span class="material-symbols-outlined" aria-hidden="true">restaurant_menu</span>Menu Paket</a>
+        <a sec:authorize="hasAnyRole('SUPER_ADMIN','OPERATIONAL_MANAGER','CASHIER')" class="manager-tab" th:classappend="${activePage == 'cashier' ? ' active' : ''}" th:href="@{/cashier}"><span class="material-symbols-outlined" aria-hidden="true">point_of_sale</span>Kasir</a>
+        <a sec:authorize="hasRole('PURCHASING')" class="manager-tab" th:classappend="${activePage == 'reports' ? ' active' : ''}" th:href="@{/reports/incoming}"><span class="material-symbols-outlined" aria-hidden="true">assessment</span>Laporan Barang Masuk</a>
+        <a sec:authorize="hasAnyRole('SUPER_ADMIN','OPERATIONAL_MANAGER','HEAD_WAREHOUSE')" class="manager-tab" th:classappend="${activePage == 'reports' ? ' active' : ''}" th:href="@{/reports/best-sellers}"><span class="material-symbols-outlined" aria-hidden="true">assessment</span>Laporan</a>
+        <a sec:authorize="hasRole('SUPER_ADMIN')" class="manager-tab" th:classappend="${activePage == 'users' ? ' active' : ''}" th:href="@{/users}"><span class="material-symbols-outlined" aria-hidden="true">manage_accounts</span>Pengguna &amp; Role</a>
+    </div></nav>
 </header>
 </body>
 </html>

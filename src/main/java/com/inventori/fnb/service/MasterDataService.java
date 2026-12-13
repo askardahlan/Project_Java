@@ -1,6 +1,7 @@
 package com.inventori.fnb.service;
 
 import com.inventori.fnb.entity.Item;
+import com.inventori.fnb.entity.QuantityUnit;
 import com.inventori.fnb.entity.Supplier;
 import com.inventori.fnb.repository.ItemRepository;
 import com.inventori.fnb.repository.SupplierRepository;
@@ -9,6 +10,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.Set;
 
 @Service
 public class MasterDataService {
@@ -40,6 +43,40 @@ public class MasterDataService {
 
     @Transactional(readOnly = true)
     public java.util.List<Item> activeItems() { return items.findAllByActiveTrueOrderByNameAsc(); }
+
+    @Transactional(readOnly = true)
+    public Item activeItem(String sku) {
+        return items.findById(sku).filter(Item::isActive)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Barang tidak ditemukan"));
+    }
+
+    @Transactional
+    public Item updateItem(String sku, String name, Item.Category category, String baseUnit,
+                           BigDecimal minimumStock, boolean perishable) {
+        Item item = activeItem(sku);
+        if (name == null || name.isBlank() || name.trim().length() > 80) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Nama barang wajib diisi dan maksimal 80 karakter.");
+        }
+        if (items.existsByNameIgnoreCaseAndSkuNot(name.trim(), sku)) {
+            throw new org.springframework.dao.DuplicateKeyException("Nama barang sudah digunakan.");
+        }
+        String normalizedUnit = QuantityUnit.canonicalBaseUnit(baseUnit);
+        if (!Set.of("ML", "G", "Pcs").contains(normalizedUnit)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Satuan barang harus ml, g, atau pcs.");
+        }
+        if (minimumStock == null || minimumStock.signum() < 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Stok minimum tidak boleh negatif.");
+        }
+        BigDecimal normalizedMinimum;
+        try {
+            normalizedMinimum = minimumStock.setScale(3, RoundingMode.UNNECESSARY);
+        } catch (ArithmeticException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Stok minimum maksimal 3 angka desimal.");
+        }
+        item.update(item.getSku(), name.trim(), category, normalizedUnit, item.getConversionUnit(),
+                item.getConversionFactor(), normalizedMinimum, perishable);
+        return item;
+    }
 
     @Transactional
     public Item updateItem(String id, String sku, String name, Item.Category category, String baseUnit,

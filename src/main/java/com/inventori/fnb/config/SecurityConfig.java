@@ -35,6 +35,8 @@ public class SecurityConfig {
                         .requestMatchers("/reports/**").hasAnyRole("SUPER_ADMIN", "OPERATIONAL_MANAGER", "HEAD_WAREHOUSE", "PURCHASING")
                         .requestMatchers(HttpMethod.GET, "/items/new").hasAnyRole("SUPER_ADMIN", "HEAD_WAREHOUSE", "OPERATIONAL_MANAGER")
                         .requestMatchers(HttpMethod.POST, "/items").hasAnyRole("SUPER_ADMIN", "HEAD_WAREHOUSE", "OPERATIONAL_MANAGER")
+                        .requestMatchers(HttpMethod.GET, "/items/*/edit").hasAnyRole("SUPER_ADMIN", "HEAD_WAREHOUSE", "OPERATIONAL_MANAGER")
+                        .requestMatchers(HttpMethod.POST, "/items/*/edit").hasAnyRole("SUPER_ADMIN", "HEAD_WAREHOUSE", "OPERATIONAL_MANAGER")
                         .requestMatchers(HttpMethod.POST, "/items/*/deactivate").hasAnyRole("SUPER_ADMIN", "OPERATIONAL_MANAGER")
                         .requestMatchers("/items/**").hasAnyRole("SUPER_ADMIN", "OPERATIONAL_MANAGER", "HEAD_WAREHOUSE", "PURCHASING")
                         .requestMatchers("/api/v1/pos/**").hasAnyRole("SUPER_ADMIN", "OPERATIONAL_MANAGER", "CASHIER")

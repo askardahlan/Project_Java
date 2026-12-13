@@ -34,14 +34,62 @@
                                 <div class="item-card-main">
                     <div class="item-card-art" aria-hidden="true"
                          th:switch="${#strings.toLowerCase(#strings.trim(item.name))}">
-                        <img th:case="'air jeruk peras'"
-                             th:src="@{/images/items/air-jeruk-peras.png}"
+                        <img th:case="'es jeruk'"
+                             th:src="@{/images/items/Air Jeruk Peras.jpg}"
                              th:alt="${item.name}">
                         <img th:case="'air mineral'"
                              th:src="@{/images/items/Air Mineral.jpg}"
                              th:alt="${item.name}">
                         <img th:case="'ati ampela'"
                              th:src="@{/images/items/Ati Ampela.jpg}"
+                             th:alt="${item.name}">
+                        <img th:case="'coffee beer'"
+                             th:src="@{/images/items/Coffe beer.jpg}"
+                             th:alt="${item.name}">
+                        <img th:case="'es kelapa'"
+                             th:src="@{/images/items/es kelapa.jpg}"
+                             th:alt="${item.name}">
+                        <img th:case="'es batu'"
+                             th:src="@{/images/items/es batu.jpg}"
+                             th:alt="${item.name}">
+                        <img th:case="'jukut goreng'"
+                             th:src="@{/images/items/jukut.jpg}"
+                             th:alt="${item.name}">
+                        <img th:case="'kerupuk putih'"
+                             th:src="@{/images/items/kerupuk putih.jpg}"
+                             th:alt="${item.name}">
+                        <img th:case="'nasi jeruk'"
+                             th:src="@{/images/items/nasi jeruk.jpg}"
+                             th:alt="${item.name}">
+                        <img th:case="'nasi putih'"
+                             th:src="@{/images/items/nasi putih.jpg}"
+                             th:alt="${item.name}">
+                        <img th:case="'sarsapila'"
+                             th:src="@{/images/items/sarsapila.jpg}"
+                             th:alt="${item.name}">
+                        <img th:case="'tahu goreng'"
+                             th:src="@{/images/items/Tahu goreng.jpg}"
+                             th:alt="${item.name}">
+                        <img th:case="'fanta susu'"
+                             th:src="@{/images/items/fanta susu.jpg}"
+                             th:alt="${item.name}">
+                        <img th:case="'teh manis'"
+                             th:src="@{/images/items/es teh.jpg}"
+                             th:alt="${item.name}">
+                        <img th:case="'teh tawar'"
+                             th:src="@{/images/items/teh tawar.jpg}"
+                             th:alt="${item.name}">
+                        <img th:case="'teh tawar'"
+                             th:src="@{/images/items/teh tawar.jpg}"
+                             th:alt="${item.name}">
+                        <img th:case="'ayam goreng basah 1 ekor'"
+                             th:src="@{/images/items/1 ekor ayam basah.jpeg}"
+                             th:alt="${item.name}">
+                        <img th:case="'ayam goreng basah 1 potong'"
+                             th:src="@{/images/items/1 potong ayam basah.jpeg}"
+                             th:alt="${item.name}">
+                        <img th:case="'ayam goreng basah 1/2 ekor'"
+                             th:src="@{/images/items/stgh ekor.jpeg}"
                              th:alt="${item.name}">
                         <span th:case="*"
                               class="material-symbols-outlined"
@@ -64,6 +112,7 @@
                     <span class="item-card-sku" th:text="${item.sku}">SKU-000</span>
                     <div class="item-card-actions">
                         <a class="item-batch-link" th:href="@{/items/{sku}/batches(sku=${item.sku})}" th:attr="aria-label=${'Lihat batch barang ' + item.name}">Batch</a>
+                        <a class="item-edit-link" sec:authorize="hasAnyRole('SUPER_ADMIN','HEAD_WAREHOUSE','OPERATIONAL_MANAGER')" th:href="@{/items/{sku}/edit(sku=${item.sku})}" th:attr="aria-label=${'Edit barang ' + item.name}">Edit</a>
                         <form sec:authorize="hasAnyRole('SUPER_ADMIN','OPERATIONAL_MANAGER')" th:action="@{/items/{id}/deactivate(id=${item.id})}" method="post">
                             <button class="item-deactivate-button" type="submit">Nonaktifkan</button>
                         </form>
