@@ -102,8 +102,8 @@
                             <span class="item-status" th:classappend="${item.currentStock <= item.minStock ? ' item-status-critical' : ' item-status-safe'}"
                                   th:text="${item.currentStock <= item.minStock ? 'KRITIS' : 'AMAN'}">AMAN</span>
                         </div>
-                        <p><span>Stok:</span> <strong th:text="${#numbers.formatDecimal(item.currentStock, 1, 3) + ' ' + item.baseUnit}">0 KG</strong></p>
-                        <p><span>Minimum:</span> <strong th:text="${#numbers.formatDecimal(item.minStock, 1, 3) + ' ' + item.baseUnit}">0 KG</strong></p>
+                        <p><span>Stok:</span> <strong th:text="${item.currentStock.stripTrailingZeros().toPlainString() + ' ' + item.baseUnit}">0 KG</strong></p>
+                        <p><span>Minimum:</span> <strong th:text="${item.minStock.stripTrailingZeros().toPlainString() + ' ' + item.baseUnit}">0 KG</strong></p>
                         <p><span>Satuan:</span> <strong th:text="${item.baseUnit}">KG</strong></p>
                         <p><span>Kategori:</span> <strong th:text="${item.category}">RAW_MATERIAL</strong></p>
                         <p><span>Mudah rusak:</span> <strong th:text="${item.perishable ? 'Ya' : 'Tidak'}">Tidak</strong></p>

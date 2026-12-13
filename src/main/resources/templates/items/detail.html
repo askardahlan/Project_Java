@@ -25,8 +25,8 @@
         </header>
 
         <section class="item-batch-summary" aria-label="Ringkasan barang">
-            <article class="panel"><span>Stok sekarang</span><strong th:text="${item.currentStock + ' ' + item.baseUnit}">0 KG</strong></article>
-            <article class="panel"><span>Stok minimum</span><strong th:text="${item.minStock + ' ' + item.baseUnit}">0 KG</strong></article>
+            <article class="panel"><span>Stok sekarang</span><strong th:text="${item.currentStock.stripTrailingZeros().toPlainString() + ' ' + item.baseUnit}">0 KG</strong></article>
+            <article class="panel"><span>Stok minimum</span><strong th:text="${item.minStock.stripTrailingZeros().toPlainString() + ' ' + item.baseUnit}">0 KG</strong></article>
             <article class="panel"><span>Konversi pembelian</span><strong th:text="${'1 ' + item.conversionUnit + ' = ' + item.conversionFactor + ' ' + item.baseUnit}">1 Box = 12 Pcs</strong></article>
         </section>
 

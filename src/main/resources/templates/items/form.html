@@ -21,7 +21,7 @@
         <form class="panel form-grid item-form" th:action="${item != null} ? @{/items/{sku}/edit(sku=${item.sku})} : @{/items}" method="post" enctype="multipart/form-data">
             <label>Nama Barang<input name="name" type="text" maxlength="80" autocomplete="off" th:value="${item?.name}" required></label>
             <label>SKU<input name="sku" type="text" maxlength="40" autocomplete="off" th:value="${item?.sku}" th:readonly="${item != null}" required></label>
-            <label>Stok Minimum<input name="minStock" type="number" min="0" step="any" th:value="${item != null ? item.minStock : 0}" required></label>
+            <label>Stok Minimum<input name="minStock" type="number" min="0" step="any" th:value="${item != null ? item.minStock.stripTrailingZeros().toPlainString() : 0}" required></label>
             <label>Satuan<select name="baseUnit" required><option value="">Pilih satuan</option><option value="ML" th:selected="${item != null and item.baseUnit == 'ML'}">ml</option><option value="G" th:selected="${item != null and item.baseUnit == 'G'}">g</option><option value="Pcs" th:selected="${item != null and item.baseUnit == 'Pcs'}">pcs</option></select></label>
             <label>Kategori<select name="category" required><option value="">Pilih kategori</option><option th:each="category : ${categories}" th:value="${category}" th:text="${category}" th:selected="${item != null and item.category == category}"></option></select></label>
             <label>Mudah Rusak<select name="perishable" required><option value="false" th:selected="${item == null or !item.perishable}">Tidak</option><option value="true" th:selected="${item != null and item.perishable}">Ya</option></select></label>
