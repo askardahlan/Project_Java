@@ -49,4 +49,17 @@ public class SupplierWebController {
     public String deactivate(@PathVariable Long id, RedirectAttributes flash) {
         masterData.deactivateSupplier(id); flash.addFlashAttribute("success", "Supplier dinonaktifkan."); return "redirect:/suppliers";
     }
+
+    @PostMapping("/{id}/delete")
+    public String delete(@PathVariable Long id, RedirectAttributes flash) {
+        try {
+            masterData.deleteSupplier(id);
+            flash.addFlashAttribute("success", "Supplier berhasil dihapus.");
+        } catch (IllegalStateException exception) {
+            flash.addFlashAttribute("error", exception.getMessage());
+        } catch (RuntimeException exception) {
+            flash.addFlashAttribute("error", SafeErrorMessage.from(exception));
+        }
+        return "redirect:/suppliers";
+    }
 }

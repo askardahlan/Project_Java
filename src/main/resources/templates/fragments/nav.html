@@ -21,6 +21,7 @@
         <a class="sidebar-link" sec:authorize="hasRole('SUPER_ADMIN')" th:href="@{/users}"><span class="material-symbols-outlined" aria-hidden="true">manage_accounts</span>Pengguna &amp; Role</a>
         <form class="logout-form" th:action="@{/logout}" method="post"><button class="sidebar-link" type="submit"><span class="material-symbols-outlined" aria-hidden="true">logout</span>Keluar</button></form>
     </nav>
+    <th:block sec:authorize="!hasRole('PURCHASING')" th:replace="~{fragments/delete-confirmation :: modal}"></th:block>
     <script>
         (() => {
             const toggle = document.getElementById('mobile-menu-toggle');

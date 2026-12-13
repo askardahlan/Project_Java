@@ -4,6 +4,7 @@ import com.inventori.fnb.entity.Item;
 import com.inventori.fnb.entity.QuantityUnit;
 import com.inventori.fnb.entity.Supplier;
 import com.inventori.fnb.repository.ItemRepository;
+import com.inventori.fnb.repository.ItemBatchRepository;
 import com.inventori.fnb.repository.SupplierRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -17,10 +18,12 @@ import java.util.Set;
 public class MasterDataService {
     private final ItemRepository items;
     private final SupplierRepository suppliers;
+    private final ItemBatchRepository batches;
     private final InventoryService inventoryService;
 
-    public MasterDataService(ItemRepository items, SupplierRepository suppliers, InventoryService inventoryService) {
-        this.items = items; this.suppliers = suppliers; this.inventoryService = inventoryService;
+    public MasterDataService(ItemRepository items, SupplierRepository suppliers, ItemBatchRepository batches,
+                             InventoryService inventoryService) {
+        this.items = items; this.suppliers = suppliers; this.batches = batches; this.inventoryService = inventoryService;
     }
 
     @Transactional
@@ -114,5 +117,15 @@ public class MasterDataService {
     public void deactivateSupplier(Long id) {
         Supplier supplier = suppliers.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Supplier tidak ditemukan"));
         supplier.deactivate();
+    }
+
+    @Transactional
+    public void deleteSupplier(Long id) {
+        Supplier supplier = suppliers.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Supplier tidak ditemukan"));
+        if (batches.existsBySupplier_Id(id)) {
+            throw new IllegalStateException("Supplier memiliki riwayat barang masuk dan tidak dapat dihapus.");
+        }
+        suppliers.delete(supplier);
     }
 }

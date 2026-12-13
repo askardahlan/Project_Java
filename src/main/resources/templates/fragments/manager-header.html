@@ -27,6 +27,7 @@
         <a sec:authorize="hasAnyRole('SUPER_ADMIN','OPERATIONAL_MANAGER','HEAD_WAREHOUSE')" class="manager-tab" th:classappend="${activePage == 'reports' ? ' active' : ''}" th:href="@{/reports/best-sellers}"><span class="material-symbols-outlined" aria-hidden="true">assessment</span>Laporan</a>
         <a sec:authorize="hasRole('SUPER_ADMIN')" class="manager-tab" th:classappend="${activePage == 'users' ? ' active' : ''}" th:href="@{/users}"><span class="material-symbols-outlined" aria-hidden="true">manage_accounts</span>Pengguna &amp; Role</a>
     </div></nav>
+    <th:block th:replace="~{fragments/delete-confirmation :: modal}"></th:block>
 </header>
 </body>
 </html>

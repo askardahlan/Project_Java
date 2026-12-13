@@ -49,7 +49,7 @@
                         <button class="text-button" type="submit">Ubah Password</button>
                     </form>
                     <span class="empty" th:if="${account.username == currentUsername}">Akun Anda</span>
-                    <form th:unless="${account.username == currentUsername}" th:action="@{/users/{id}/delete(id=${account.id})}" method="post" onsubmit="return confirm('Hapus pengguna ini? Akun tersebut tidak dapat digunakan lagi.');">
+                    <form th:unless="${account.username == currentUsername}" data-confirm-delete th:action="@{/users/{id}/delete(id=${account.id})}" method="post">
                         <button class="text-button" type="submit">Hapus</button>
                     </form>
                 </td>

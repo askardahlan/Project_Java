@@ -413,6 +413,40 @@ td {
     }
 }
 
+.delete-confirm-overlay[hidden] { display: none !important; }
+.delete-confirm-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 300;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    background: rgb(15 23 42 / 48%);
+}
+.delete-confirm-modal {
+    width: min(420px, 100%);
+    padding: 24px;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 20px 60px rgb(15 23 42 / 20%);
+}
+.delete-confirm-modal p { margin: 0 0 22px; color: #111827; font-size: 16px; font-weight: 600; }
+.delete-confirm-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.delete-confirm-actions button {
+    min-width: 72px;
+    min-height: 40px;
+    padding: 8px 16px;
+    border-radius: 4px;
+    font: inherit;
+    font-weight: 650;
+    cursor: pointer;
+}
+.delete-confirm-yes { border: 1px solid #dc2626; background: #dc2626; color: #fff; }
+.delete-confirm-yes:hover { border-color: #b91c1c; background: #b91c1c; }
+.delete-confirm-no { border: 1px solid #2e8b57; background: #fff; color: #000; }
+.delete-confirm-no:hover { background: #e8f5ee; }
+
 /* Manager pages share the dashboard's horizontal navigation and visual system. */
 body:has(.manager-header) {
     background: #f8fafc;
