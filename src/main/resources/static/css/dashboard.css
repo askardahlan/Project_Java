@@ -63,6 +63,8 @@ body.manager-body, body.warehouse-body, body.cashier-body {
 .manager-body .alert-filter-list, .warehouse-body [role="tablist"] { display: flex; flex-wrap: wrap; gap: 8px; }
 .manager-body .alert-row, .warehouse-body .warehouse-alert { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 16px 20px; border-bottom: 1px solid var(--dashboard-line); }
 .manager-body .alert-row:hover, .warehouse-body .warehouse-alert:hover { background: #f8fafc; }
+.critical-alert-icon { display: block; width: 24px; height: 24px; object-fit: contain; flex-shrink: 0; }
+.done-icon { display: block; width: 24px; height: 24px; object-fit: contain; flex-shrink: 0; }
 .manager-body .alert-row[hidden], .warehouse-body .warehouse-alert[hidden] { display: none; }
 .manager-body .alert-row > div:first-child, .warehouse-body .warehouse-alert > div:first-child { display: flex; min-width: 0; align-items: flex-start; gap: 14px; }
 .manager-body .alert-row > div:first-child > span:first-child, .warehouse-body .warehouse-alert > div:first-child > span:first-child { display: grid; width: 48px; height: 48px; flex: 0 0 auto; place-items: center; border-radius: 9px; background: #ffedea; color: #991b1b; }

@@ -29,15 +29,15 @@
             <section aria-label="Ringkasan inventaris" class="local-grid local-grid-cols-1 local-gap-4 local-md-grid-cols-3">
                 <article class="local-flex local-min-h-36 local-items-start local-justify-between local-rounded-xl local-border local-border-line local-bg-white local-p-5 local-shadow-sm">
                     <div><h2 class="local-text-sm local-font-semibold local-text-muted">Jenis barang</h2><p class="local-mt-2 local-font-display local-text-4xl local-font-bold local-tabular-nums local-text-ink" th:text="${itemCount}">0</p><p class="local-mt-2 local-text-xs local-text-muted">Master barang aktif</p></div>
-                    <span class="local-flex local-h-11 local-w-11 local-items-center local-justify-center local-rounded-lg local-bg-primary-soft local-text-primary"><span class="material-symbols-outlined">inventory_2</span></span>
+                    <span class="local-flex local-h-11 local-w-11 local-items-center local-justify-center local-rounded-lg local-bg-primary-soft local-text-primary"><img class="done-icon" alt="" th:src="@{/images/icons/done-icons.png}"></span>
                 </article>
                 <article class="local-flex local-min-h-36 local-items-start local-justify-between local-rounded-xl local-border local-border-amber-300 local-bg-white local-p-5 local-shadow-sm">
                     <div><h2 class="local-text-sm local-font-semibold local-text-muted">Stok minimum / kritis</h2><p class="local-mt-2 local-font-display local-text-4xl local-font-bold local-tabular-nums local-text-ink" th:text="${lowStockCount}">0</p><p class="local-mt-2 local-text-xs local-text-muted">Perlu ditinjau untuk restock</p></div>
-                    <span class="local-flex local-h-11 local-w-11 local-items-center local-justify-center local-rounded-lg local-bg-warning-soft local-text-amber-800"><span class="material-symbols-outlined">warning</span></span>
+                    <span class="local-flex local-h-11 local-w-11 local-items-center local-justify-center local-rounded-lg local-bg-warning-soft local-text-amber-800"><img class="critical-alert-icon" alt="" th:src="@{/images/icons/Kritis-icons.png}"></span>
                 </article>
                 <article class="local-flex local-min-h-36 local-items-start local-justify-between local-rounded-xl local-border local-border-line local-bg-white local-p-5 local-shadow-sm">
                     <div><h2 class="local-text-sm local-font-semibold local-text-muted">Batch kedaluwarsa / dekat</h2><p class="local-mt-2 local-font-display local-text-4xl local-font-bold local-tabular-nums local-text-ink" th:text="${expiryAlertCount}">0</p><p class="local-mt-2 local-text-xs local-text-muted">Periksa dan tindak lanjuti</p></div>
-                    <span class="local-flex local-h-11 local-w-11 local-items-center local-justify-center local-rounded-lg local-bg-danger-soft local-text-red-800"><span class="material-symbols-outlined">event_busy</span></span>
+                    <span class="local-flex local-h-11 local-w-11 local-items-center local-justify-center local-rounded-lg local-bg-danger-soft local-text-red-800"><img class="critical-alert-icon" alt="" th:src="@{/images/icons/Kritis-icons.png}"></span>
                 </article>
             </section>
 
@@ -54,7 +54,8 @@
                     <article th:each="alert : ${alerts}" class="alert-row local-flex local-flex-col local-justify-between local-gap-4 local-p-4 local-transition local-hover-bg-slate-50 local-sm-flex-row local-sm-items-center local-sm-px-5" th:attr="data-alert-category=${alert.kind == 'LOW_STOCK' ? 'stok-minimum' : 'kedaluwarsa'}">
                         <div class="local-flex local-min-w-0 local-items-start local-gap-4">
                             <span class="local-flex local-h-12 local-w-12 local-shrink-0 local-items-center local-justify-center local-rounded-lg" th:classappend="${alert.kind == 'LOW_STOCK' or alert.kind == 'EXPIRED' ? ' local-bg-danger-soft local-text-red-800' : ' local-bg-warning-soft local-text-amber-800'}">
-                                <span class="material-symbols-outlined" th:text="${alert.kind == 'LOW_STOCK' ? 'inventory' : (alert.kind == 'EXPIRED' ? 'event_busy' : 'schedule')}">warning</span>
+                                <img th:if="${alert.kind == 'LOW_STOCK'}" class="critical-alert-icon" alt="" th:src="@{/images/icons/Kritis-icons.png}">
+                                <span th:unless="${alert.kind == 'LOW_STOCK'}" class="material-symbols-outlined" th:text="${alert.kind == 'EXPIRED' ? 'event_busy' : 'schedule'}">warning</span>
                             </span>
                             <div class="local-min-w-0">
                                 <div class="local-flex local-flex-wrap local-items-center local-gap-2">
