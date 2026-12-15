@@ -4,6 +4,7 @@ import com.inventori.fnb.dto.IncomingGoodsReportRow;
 import com.inventori.fnb.entity.*;
 import com.inventori.fnb.repository.*;
 import com.inventori.fnb.service.*;
+import com.formdev.flatlaf.FlatClientProperties;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -24,13 +25,11 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 final class InventoryFrame extends JFrame {
-    private static final Color GREEN = new Color(40, 120, 79);
-    private static final Color DARK = new Color(16, 27, 23);
-    private static final Color PAGE = new Color(243, 246, 243);
+    private static final Color GREEN = new Color(17, 61, 46);
+    private static final Color PAGE = new Color(248, 249, 250);
     private static final Color MUTED = new Color(102, 115, 106);
     private static final Color BORDER = new Color(224, 232, 226);
     private static final Font BODY_FONT = new Font("Segoe UI", Font.PLAIN, 13);
-    private static final Font TITLE_FONT = new Font("Segoe UI", Font.BOLD, 28);
 
     private final User user;
     private final Set<String> authorities;
@@ -52,12 +51,16 @@ final class InventoryFrame extends JFrame {
     private final StockOpnameRepository opnameRepository;
     private final MenuPackageRepository packageRepository;
     private final AlertNotificationRepository alertRepository;
+    private final AlertService alertService;
 
     private final CardLayout cardLayout = new CardLayout();
     private final JPanel pages = new JPanel(cardLayout);
     private final Map<String, String> pageTitles = new LinkedHashMap<>();
+    private final Map<String, JButton> navigationButtons = new LinkedHashMap<>();
+    private final Map<String, JButton> dashboardFilterButtons = new LinkedHashMap<>();
+    private String currentPageId = "dashboard";
     private final JLabel pageTitle = new JLabel("Dashboard");
-    private final JLabel pageEyebrow = new JLabel("RINGKASAN INVENTARIS");
+    private JLabel notificationBadge;
     private JPanel dashboardPage;
     private JPanel itemsPage;
     private JPanel suppliersPage;
@@ -69,6 +72,10 @@ final class InventoryFrame extends JFrame {
     private JPanel reportsPage;
     private JPanel usersPage;
     private JPanel dashboardStatCards;
+    private JPanel dashboardAlertRows;
+    private JPanel itemCardsGrid;
+    private JLabel dashboardAlertCount;
+    private String dashboardAlertFilter = "Semua";
     private final List<JLabel> statValues = new ArrayList<>();
     private JComboBox<ItemChoice> goodsInItem;
     private JComboBox<ItemChoice> goodsOutItem;
@@ -125,6 +132,7 @@ final class InventoryFrame extends JFrame {
         this.opnameRepository = context.getBean(StockOpnameRepository.class);
         this.packageRepository = context.getBean(MenuPackageRepository.class);
         this.alertRepository = context.getBean(AlertNotificationRepository.class);
+        this.alertService = context.getBean(AlertService.class);
         setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
         setMinimumSize(new Dimension(1120, 720));
         setSize(1420, 900);
@@ -140,28 +148,18 @@ final class InventoryFrame extends JFrame {
 
     private JPanel buildSidebar() {
         JPanel sidebar = new JPanel();
-        sidebar.setBackground(DARK);
-        sidebar.setPreferredSize(new Dimension(250, 0));
-        sidebar.setBorder(new EmptyBorder(22, 16, 18, 16));
+        sidebar.setBackground(Color.WHITE);
+        sidebar.setPreferredSize(new Dimension(235, 0));
+        sidebar.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 0, 0, 1, BORDER), new EmptyBorder(20, 14, 18, 14)));
         sidebar.setLayout(new BoxLayout(sidebar, BoxLayout.Y_AXIS));
-        JLabel brand = new JLabel("▦  Inventori F&B");
-        brand.setForeground(Color.WHITE);
-        brand.setFont(new Font("Segoe UI", Font.BOLD, 20));
-        brand.setBorder(new EmptyBorder(4, 8, 28, 0));
-        sidebar.add(brand);
-        JLabel identity = new JLabel("●  " + user.getUsername() + "  ·  " + roleLabel());
-        identity.setForeground(new Color(195, 213, 201));
-        identity.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        identity.setBorder(new EmptyBorder(0, 8, 24, 0));
-        sidebar.add(identity);
         addNavGroup(sidebar, "MENU UTAMA", List.of(
                 nav("dashboard", "Dashboard", allRoles()),
                 nav("items", "Barang", roles("ROLE_SUPER_ADMIN", "ROLE_OPERATIONAL_MANAGER", "ROLE_HEAD_WAREHOUSE", "ROLE_PURCHASING")),
                 nav("suppliers", "Supplier", roles("ROLE_SUPER_ADMIN", "ROLE_OPERATIONAL_MANAGER", "ROLE_HEAD_WAREHOUSE", "ROLE_PURCHASING")),
-                nav("goods-in", "Barang masuk", roles("ROLE_SUPER_ADMIN", "ROLE_OPERATIONAL_MANAGER", "ROLE_HEAD_WAREHOUSE", "ROLE_PURCHASING")),
-                nav("goods-out", "Barang keluar", roles("ROLE_SUPER_ADMIN", "ROLE_OPERATIONAL_MANAGER", "ROLE_HEAD_WAREHOUSE")),
-                nav("opname", "Stock opname", roles("ROLE_SUPER_ADMIN", "ROLE_OPERATIONAL_MANAGER", "ROLE_HEAD_WAREHOUSE")),
-                nav("packages", "Menu paket", roles("ROLE_SUPER_ADMIN", "ROLE_OPERATIONAL_MANAGER", "ROLE_HEAD_WAREHOUSE")),
+                nav("goods-in", "Barang Masuk", roles("ROLE_SUPER_ADMIN", "ROLE_OPERATIONAL_MANAGER", "ROLE_HEAD_WAREHOUSE", "ROLE_PURCHASING")),
+                nav("goods-out", "Barang Keluar", roles("ROLE_SUPER_ADMIN", "ROLE_OPERATIONAL_MANAGER", "ROLE_HEAD_WAREHOUSE")),
+                nav("opname", "Stock Opname", roles("ROLE_SUPER_ADMIN", "ROLE_OPERATIONAL_MANAGER", "ROLE_HEAD_WAREHOUSE")),
+                nav("packages", "Menu Paket", roles("ROLE_SUPER_ADMIN", "ROLE_OPERATIONAL_MANAGER", "ROLE_HEAD_WAREHOUSE")),
                 nav("cashier", "Kasir", roles("ROLE_SUPER_ADMIN", "ROLE_OPERATIONAL_MANAGER", "ROLE_CASHIER")),
                 nav("reports", "Laporan", roles("ROLE_SUPER_ADMIN", "ROLE_OPERATIONAL_MANAGER", "ROLE_HEAD_WAREHOUSE", "ROLE_PURCHASING")),
                 nav("users", "Pengguna & role", roles("ROLE_SUPER_ADMIN"))));
@@ -185,6 +183,7 @@ final class InventoryFrame extends JFrame {
         for (Nav link : links) {
             if (!hasAny(link.authorities)) continue;
             JButton button = navButton(link.title);
+            navigationButtons.put(link.id, button);
             button.addActionListener(event -> navigate(link.id));
             button.setAlignmentX(Component.LEFT_ALIGNMENT);
             sidebar.add(button);
@@ -195,18 +194,30 @@ final class InventoryFrame extends JFrame {
     private JButton navButton(String text) {
         JButton button = new JButton(text);
         button.setHorizontalAlignment(SwingConstants.LEFT);
-        button.setForeground(new Color(219, 232, 222));
-        button.setBackground(DARK);
-        button.setFont(BODY_FONT);
-        button.setBorder(new EmptyBorder(10, 10, 10, 10));
+        button.setForeground(new Color(55, 68, 60));
+        button.setBackground(Color.WHITE);
+        button.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        button.putClientProperty(FlatClientProperties.STYLE, "arc: 12; focusWidth: 0; borderWidth: 0;");
+        button.setBorder(new EmptyBorder(10, 12, 10, 12));
         button.setFocusPainted(false);
-        button.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
+        button.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
         button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         button.addMouseListener(new java.awt.event.MouseAdapter() {
-            @Override public void mouseEntered(java.awt.event.MouseEvent event) { button.setBackground(new Color(35, 55, 44)); }
-            @Override public void mouseExited(java.awt.event.MouseEvent event) { button.setBackground(DARK); }
+            @Override public void mouseEntered(java.awt.event.MouseEvent event) {
+                if (!GREEN.equals(button.getBackground())) button.setBackground(new Color(240, 245, 241));
+            }
+            @Override public void mouseExited(java.awt.event.MouseEvent event) { updateNavigationStyles(); }
         });
         return button;
+    }
+
+    private void updateNavigationStyles() {
+        navigationButtons.forEach((id, button) -> {
+            boolean active = id.equals(currentPageId);
+            button.setBackground(active ? GREEN : Color.WHITE);
+            button.setForeground(active ? Color.WHITE : new Color(55, 68, 60));
+            button.setFont(new Font("Segoe UI", active ? Font.BOLD : Font.PLAIN, 13));
+        });
     }
 
     private JPanel buildWorkspace() {
@@ -231,23 +242,35 @@ final class InventoryFrame extends JFrame {
 
     private JPanel buildTopBar() {
         JPanel top = new JPanel(new BorderLayout());
-        top.setBackground(PAGE);
-        top.setBorder(new EmptyBorder(26, 36, 10, 36));
+        top.setBackground(Color.WHITE);
+        top.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, BORDER), new EmptyBorder(12, 26, 12, 26)));
         JPanel titles = new JPanel();
         titles.setOpaque(false);
-        titles.setLayout(new BoxLayout(titles, BoxLayout.Y_AXIS));
-        pageEyebrow.setForeground(GREEN);
-        pageEyebrow.setFont(new Font("Segoe UI", Font.BOLD, 11));
-        pageTitle.setForeground(new Color(23, 33, 27));
-        pageTitle.setFont(TITLE_FONT);
-        titles.add(pageEyebrow);
-        titles.add(Box.createVerticalStrut(4));
-        titles.add(pageTitle);
+        titles.setLayout(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        JLabel icon = new JLabel("✦"); icon.setOpaque(true); icon.setBackground(new Color(220, 252, 231)); icon.setForeground(GREEN);
+        icon.setHorizontalAlignment(SwingConstants.CENTER); icon.setPreferredSize(new Dimension(34, 34)); icon.setFont(new Font("Segoe UI", Font.BOLD, 18));
+        icon.putClientProperty(FlatClientProperties.STYLE, "arc: 10;");
+        JLabel brand = new JLabel("Ayam Basah Inventory"); brand.setForeground(new Color(23, 33, 27)); brand.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        pageTitle.setForeground(MUTED); pageTitle.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        titles.add(icon); titles.add(brand); titles.add(new JLabel("·")); titles.add(pageTitle);
         top.add(titles, BorderLayout.WEST);
-        JLabel date = new JLabel(LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, dd MMMM yyyy", Locale.forLanguageTag("id-ID"))));
-        date.setForeground(MUTED);
-        date.setFont(BODY_FONT);
-        top.add(date, BorderLayout.EAST);
+        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        right.setOpaque(false);
+        JPanel notification = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 0)); notification.setOpaque(false);
+        JLabel bell = new JLabel("\uD83D\uDD14"); bell.setForeground(GREEN); bell.setFont(new Font("Segoe UI Symbol", Font.PLAIN, 16));
+        notificationBadge = new JLabel(String.valueOf(alertRepository.findByActiveTrue().size()), SwingConstants.CENTER);
+        notificationBadge.setOpaque(true); notificationBadge.setBackground(new Color(220, 53, 69)); notificationBadge.setForeground(Color.WHITE);
+        notificationBadge.setFont(new Font("Segoe UI", Font.BOLD, 10)); notificationBadge.setPreferredSize(new Dimension(20, 20));
+        notificationBadge.putClientProperty(FlatClientProperties.STYLE, "arc: 999;");
+        notification.add(bell); notification.add(notificationBadge);
+        JLabel identity = new JLabel("warehouse  ·  " + roleLabel());
+        identity.setOpaque(true); identity.setBackground(Color.WHITE); identity.setForeground(GREEN);
+        identity.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(BORDER), new EmptyBorder(6, 12, 6, 12)));
+        identity.putClientProperty(FlatClientProperties.STYLE, "arc: 16;");
+        identity.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        JLabel date = new JLabel(LocalDate.now().format(DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.forLanguageTag("id-ID"))));
+        right.add(notification); right.add(identity);
+        top.add(right, BorderLayout.EAST);
         return top;
     }
 
@@ -258,9 +281,10 @@ final class InventoryFrame extends JFrame {
     }
 
     private void navigate(String id) {
+        currentPageId = id;
+        updateNavigationStyles();
         cardLayout.show(pages, id);
         pageTitle.setText(pageTitles.getOrDefault(id, "Dashboard"));
-        pageEyebrow.setText(id.equals("dashboard") ? "RINGKASAN INVENTARIS" : "OPERASIONAL INVENTARIS");
         refreshPage(id);
     }
 
@@ -285,60 +309,237 @@ final class InventoryFrame extends JFrame {
 
     private JPanel buildDashboard() {
         JPanel page = pagePanel("Posisi stok dan peringatan aktif.");
-        JPanel cards = new JPanel(new GridLayout(1, 3, 14, 0));
-        cards.setOpaque(false);
-        dashboardStatCards = cards;
-        cards.add(statCard("BARANG AKTIF", "0", "Jumlah SKU yang dikelola"));
-        cards.add(statCard("STOK MENIPIS", "0", "Barang pada atau di bawah batas minimum"));
-        cards.add(statCard("MENU PAKET", "0", "Menu dengan resep aktif"));
-        page.add(cards, BorderLayout.NORTH);
-        JTable alerts = table("Jenis", "Barang", "Peringatan", "Dibuat");
-        dashboardAlertsTable = alerts;
-        JButton refresh = primaryButton("Muat ulang ringkasan");
-        refresh.addActionListener(event -> refreshDashboard());
-        JPanel panel = contentPanel("Peringatan aktif", alerts);
-        panel.add(refresh, BorderLayout.SOUTH);
-        page.add(panel, BorderLayout.CENTER);
+        JPanel content = new JPanel(); content.setOpaque(false); content.setBorder(new EmptyBorder(0, 0, 10, 0));
+        content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
+        JPanel welcome = new JPanel(new BorderLayout(12, 10)); welcome.setBackground(Color.WHITE);
+        welcome.putClientProperty(FlatClientProperties.STYLE, "arc: 16; background: #FFFFFF; borderColor: #E0E8E2;");
+        welcome.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(BORDER, 1, true), new EmptyBorder(18, 20, 18, 20)));
+        JPanel greeting = new JPanel(); greeting.setOpaque(false); greeting.setLayout(new BoxLayout(greeting, BoxLayout.Y_AXIS));
+        JLabel tag = new JLabel("DASHBOARD  ·  " + roleLabel()); tag.setOpaque(true); tag.setBackground(new Color(220, 252, 231));
+        tag.setForeground(GREEN); tag.setFont(new Font("Segoe UI", Font.BOLD, 10)); tag.setBorder(new EmptyBorder(5, 9, 5, 9));
+        tag.putClientProperty(FlatClientProperties.STYLE, "arc: 16;");
+        JLabel title = new JLabel("Selamat datang, " + user.getUsername()); title.setForeground(new Color(23, 33, 27)); title.setFont(new Font("Segoe UI", Font.BOLD, 23));
+        JLabel subtitle = new JLabel("Pantau stok dan tindak lanjuti peringatan inventaris Anda."); subtitle.setForeground(MUTED); subtitle.setFont(BODY_FONT);
+        greeting.add(tag); greeting.add(Box.createVerticalStrut(7)); greeting.add(title); greeting.add(Box.createVerticalStrut(5)); greeting.add(subtitle);
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0)); actions.setOpaque(false);
+        JButton goodsIn = outlineButton("+ Barang Masuk"); goodsIn.addActionListener(event -> navigate("goods-in"));
+        JButton checkAlerts = primaryButton("Jalankan Cek Alert & Kirim Email Sekarang");
+        checkAlerts.addActionListener(event -> {
+            try { alertService.refreshAlerts(); refreshDashboard(); }
+            catch (RuntimeException exception) { showError(exception); }
+        });
+        actions.add(goodsIn); actions.add(checkAlerts); welcome.add(greeting, BorderLayout.CENTER); welcome.add(actions, BorderLayout.EAST);
+        content.add(welcome); content.add(Box.createVerticalStrut(15));
+
+        JPanel cards = new JPanel(new GridLayout(1, 3, 14, 0)); cards.setOpaque(false); dashboardStatCards = cards;
+        cards.add(statCard("JENIS BARANG", "0", "SKU aktif yang dikelola", new Color(220, 252, 231), BORDER, "▦"));
+        cards.add(statCard("STOK MINIMUM", "0", "Barang pada atau di bawah batas minimum", new Color(255, 247, 221), new Color(245, 158, 11), "!"));
+        cards.add(statCard("BATCH KEDALUWARSA / DEKAT", "0", "Batch dengan masa kedaluwarsa ≤ 7 hari", new Color(254, 226, 226), BORDER, "◷"));
+        content.add(cards); content.add(Box.createVerticalStrut(15));
+
+        JPanel alertPanel = new JPanel(new BorderLayout(0, 10)); alertPanel.setBackground(Color.WHITE);
+        alertPanel.putClientProperty(FlatClientProperties.STYLE, "arc: 16; background: #FFFFFF; borderColor: #E0E8E2;");
+        alertPanel.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(BORDER, 1, true), new EmptyBorder(15, 17, 15, 17)));
+        JPanel heading = new JPanel(new BorderLayout()); heading.setOpaque(false);
+        JLabel titleLabel = new JLabel("Peringatan aktif"); titleLabel.setForeground(new Color(23, 33, 27)); titleLabel.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        dashboardAlertCount = new JLabel("0 peringatan"); dashboardAlertCount.setForeground(MUTED); dashboardAlertCount.setFont(BODY_FONT);
+        heading.add(titleLabel, BorderLayout.WEST); heading.add(dashboardAlertCount, BorderLayout.EAST);
+        JPanel filters = new JPanel(new FlowLayout(FlowLayout.LEFT, 7, 0)); filters.setOpaque(false);
+        for (String filter : List.of("Semua", "Stok Minimum", "Batch Kedaluwarsa")) {
+            JButton pill = secondaryButton(filter); dashboardFilterButtons.put(filter, pill);
+            pill.addActionListener(event -> { dashboardAlertFilter = filter; updateDashboardFilterStyles(); refreshDashboard(); }); filters.add(pill);
+        }
+        JPanel header = new JPanel(); header.setOpaque(false); header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
+        header.add(heading); header.add(Box.createVerticalStrut(8)); header.add(filters);
+        dashboardAlertRows = new JPanel(); dashboardAlertRows.setOpaque(false); dashboardAlertRows.setLayout(new BoxLayout(dashboardAlertRows, BoxLayout.Y_AXIS));
+        alertPanel.add(header, BorderLayout.NORTH); alertPanel.add(dashboardAlertRows, BorderLayout.CENTER); content.add(alertPanel);
+        updateDashboardFilterStyles();
+        page.add(new JScrollPane(content), BorderLayout.CENTER);
         return page;
     }
 
-    private JTable dashboardAlertsTable;
+    private void updateDashboardFilterStyles() {
+        dashboardFilterButtons.forEach((filter, button) -> {
+            boolean selected = filter.equals(dashboardAlertFilter);
+            button.setBackground(selected ? GREEN : Color.WHITE);
+            button.setForeground(selected ? Color.WHITE : MUTED);
+        });
+    }
 
     private void refreshDashboard() {
         setStat(0, String.valueOf(itemRepository.findAllByActiveTrueOrderByNameAsc().size()));
         setStat(1, String.valueOf(itemRepository.findAllWithLowStock().size()));
-        setStat(2, String.valueOf(packageRepository.findAllByActiveTrueOrderByNameAsc().size()));
-        fill(dashboardAlertsTable, alertRepository.findByActiveTrue().stream()
-                .map(alert -> new Object[]{alert.getKind(), alert.getItem() == null ? "-" : alert.getItem().getName(),
-                        alert.getMessage(), formatInstant(alert.getCreatedAt())}).toList());
+        setStat(2, String.valueOf(batchRepository.findByRemainingQtyGreaterThanAndExpiredDateLessThanEqualOrderByExpiredDateAscIdAsc(
+                BigDecimal.ZERO, LocalDate.now().plusDays(7)).size()));
+        List<AlertNotification> alerts = alertRepository.findByActiveTrue().stream().filter(alert -> switch (dashboardAlertFilter) {
+            case "Stok Minimum" -> alert.getKind() == AlertNotification.Kind.LOW_STOCK;
+            case "Batch Kedaluwarsa" -> alert.getKind() != AlertNotification.Kind.LOW_STOCK;
+            default -> true;
+        }).toList();
+        notificationBadge.setText(String.valueOf(alertRepository.findByActiveTrue().size()));
+        dashboardAlertCount.setText(alerts.size() + " peringatan"); dashboardAlertRows.removeAll();
+        for (AlertNotification alert : alerts) {
+            JPanel row = new JPanel(new BorderLayout(12, 0)); row.setOpaque(false);
+            row.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, BORDER), new EmptyBorder(9, 2, 9, 2)));
+            String itemName = alert.getItem() == null ? "Barang" : alert.getItem().getName();
+            JLabel thumb = new JLabel(itemName.substring(0, 1).toUpperCase(Locale.ROOT), SwingConstants.CENTER);
+            thumb.setOpaque(true); thumb.setBackground(new Color(239, 244, 239)); thumb.setForeground(GREEN); thumb.setFont(new Font("Segoe UI", Font.BOLD, 16)); thumb.setPreferredSize(new Dimension(42, 42));
+            if (alert.getItem() != null && alert.getItem().getImagePath() != null) {
+                java.io.File imageFile = new java.io.File(alert.getItem().getImagePath());
+                if (imageFile.isFile()) {
+                    Image image = new ImageIcon(imageFile.getAbsolutePath()).getImage().getScaledInstance(42, 42, Image.SCALE_SMOOTH);
+                    thumb.setText(""); thumb.setIcon(new ImageIcon(image));
+                }
+            }
+            thumb.putClientProperty(FlatClientProperties.STYLE, "arc: 10;");
+            JPanel detail = new JPanel(); detail.setOpaque(false); detail.setLayout(new BoxLayout(detail, BoxLayout.Y_AXIS));
+            String kind = alert.getKind() == AlertNotification.Kind.LOW_STOCK ? "LOW_STOCK" : alert.getKind().name();
+            JLabel badge = new JLabel(kind); badge.setOpaque(true); badge.setBackground(new Color(254, 226, 226));
+            badge.setForeground(new Color(171, 49, 49)); badge.setFont(new Font("Segoe UI", Font.BOLD, 10)); badge.setBorder(new EmptyBorder(3, 7, 3, 7));
+            badge.putClientProperty(FlatClientProperties.STYLE, "arc: 12;");
+            JLabel name = new JLabel(itemName); name.setForeground(new Color(23, 33, 27)); name.setFont(new Font("Segoe UI", Font.BOLD, 13));
+            String stockInfo = alert.getMessage();
+            if (alert.getKind() == AlertNotification.Kind.LOW_STOCK && alert.getItem() != null) {
+                Item item = alert.getItem();
+                stockInfo = "Sisa stok: " + quantity(item.getCurrentStock()) + " " + item.getBaseUnit() + " · Batas minimum tercapai";
+            }
+            JLabel info = new JLabel(stockInfo); info.setForeground(MUTED); info.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+            detail.add(badge); detail.add(name); detail.add(info); row.add(thumb, BorderLayout.WEST); row.add(detail, BorderLayout.CENTER);
+            if (alert.getKind() == AlertNotification.Kind.LOW_STOCK && hasAny(roles("ROLE_SUPER_ADMIN", "ROLE_OPERATIONAL_MANAGER", "ROLE_HEAD_WAREHOUSE", "ROLE_PURCHASING"))) {
+                JButton receive = outlineButton("+ Input Barang Masuk"); receive.addActionListener(event -> navigate("goods-in")); row.add(receive, BorderLayout.EAST);
+            }
+            dashboardAlertRows.add(row);
+        }
+        if (alerts.isEmpty()) dashboardAlertRows.add(new JLabel("Tidak ada peringatan aktif."));
+        dashboardAlertRows.revalidate(); dashboardAlertRows.repaint();
     }
 
     private JPanel buildItemsPage() {
         JPanel page = pagePanel("Master barang mengikuti SKU, kategori, satuan, stok minimum, dan pelacakan kedaluwarsa.");
+        page.setBorder(new EmptyBorder(4, 4, 4, 4));
         itemsTable = table("SKU", "Nama barang", "Kategori", "Satuan dasar", "Konversi", "Stok", "Minimum", "Perishable");
+        JPanel header = new JPanel(new BorderLayout()); header.setOpaque(false);
+        JPanel titles = new JPanel(); titles.setOpaque(false); titles.setLayout(new BoxLayout(titles, BoxLayout.Y_AXIS));
+        JLabel eyebrow = new JLabel("MASTER DATA"); eyebrow.setForeground(GREEN); eyebrow.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        JLabel title = new JLabel("Barang"); title.setForeground(new Color(23, 33, 27)); title.setFont(new Font("Segoe UI", Font.BOLD, 27));
+        titles.add(eyebrow); titles.add(Box.createVerticalStrut(3)); titles.add(title);
         JPanel actions = actionBar();
-        JButton add = primaryButton("Tambah barang");
-        JButton edit = secondaryButton("Ubah pilihan");
-        JButton batches = secondaryButton("Lihat batch");
-        JButton deactivate = dangerButton("Nonaktifkan");
+        JButton add = primaryButton("Tambah Barang");
         add.addActionListener(event -> showItemEditor(null));
-        edit.addActionListener(event -> withSelected(itemsTable, () -> showItemEditor(findItem(selected(itemsTable, 0)))));
-        batches.addActionListener(event -> withSelected(itemsTable, () -> showBatches(selected(itemsTable, 0))));
-        deactivate.addActionListener(event -> deactivateSelectedItem());
-        if (hasAny(roles("ROLE_SUPER_ADMIN", "ROLE_OPERATIONAL_MANAGER", "ROLE_HEAD_WAREHOUSE"))) {
-            actions.add(add); actions.add(edit); actions.add(deactivate);
-        }
-        actions.add(batches);
-        page.add(actions, BorderLayout.NORTH);
-        page.add(contentPanel("Daftar barang", itemsTable), BorderLayout.CENTER);
+        add.putClientProperty(FlatClientProperties.STYLE, "arc: 14; focusWidth: 0;");
+        if (hasAny(roles("ROLE_SUPER_ADMIN", "ROLE_OPERATIONAL_MANAGER", "ROLE_HEAD_WAREHOUSE"))) actions.add(add);
+        header.add(titles, BorderLayout.WEST); header.add(actions, BorderLayout.EAST);
+        itemCardsGrid = new JPanel(new GridLayout(0, 3, 16, 16)); itemCardsGrid.setBackground(PAGE);
+        itemCardsGrid.setBorder(new EmptyBorder(4, 2, 18, 2));
+        JScrollPane scroll = new JScrollPane(itemCardsGrid);
+        scroll.setBorder(BorderFactory.createEmptyBorder()); scroll.getViewport().setBackground(PAGE);
+        scroll.getVerticalScrollBar().setUnitIncrement(18);
+        page.add(header, BorderLayout.NORTH); page.add(scroll, BorderLayout.CENTER);
         return page;
     }
 
     private void refreshItems() {
-        fill(itemsTable, itemRepository.findAllByActiveTrueOrderByNameAsc().stream()
+        List<Item> items = itemRepository.findAllByActiveTrueOrderByNameAsc();
+        fill(itemsTable, items.stream()
                 .map(item -> new Object[]{item.getSku(), item.getName(), categoryName(item.getCategory()), item.getBaseUnit(),
                         item.getConversionFactor().stripTrailingZeros().toPlainString() + " " + item.getConversionUnit(),
                         quantity(item.getCurrentStock()), quantity(item.getMinStock()), item.isPerishable() ? "Ya" : "Tidak"}).toList());
+        itemCardsGrid.removeAll();
+        for (int index = 0; index < items.size(); index++) itemCardsGrid.add(buildItemCard(items.get(index), index));
+        itemCardsGrid.revalidate(); itemCardsGrid.repaint();
+    }
+
+    private JPanel buildItemCard(Item item, int rowIndex) {
+        JPanel card = new JPanel(new BorderLayout(12, 10)); card.setBackground(GREEN);
+        card.putClientProperty(FlatClientProperties.STYLE, "arc: 24; background: #113D2E;");
+        card.setBorder(new EmptyBorder(16, 16, 14, 16)); card.setPreferredSize(new Dimension(350, 215));
+
+        JPanel imageBox = new JPanel(new BorderLayout()); imageBox.setBackground(Color.WHITE);
+        imageBox.putClientProperty(FlatClientProperties.STYLE, "arc: 18; background: #FFFFFF;");
+        imageBox.setPreferredSize(new Dimension(105, 112));
+        JLabel image = itemImage(item); imageBox.add(image, BorderLayout.CENTER);
+
+        JPanel details = new JPanel(); details.setOpaque(false); details.setLayout(new BoxLayout(details, BoxLayout.Y_AXIS));
+        JLabel name = new JLabel(item.getName(), SwingConstants.CENTER); name.setForeground(Color.WHITE);
+        name.setFont(new Font(Font.MONOSPACED, Font.BOLD, 14)); name.setAlignmentX(Component.CENTER_ALIGNMENT);
+        name.setToolTipText(item.getName());
+        JPanel stockLine = new JPanel(new FlowLayout(FlowLayout.CENTER, 6, 0)); stockLine.setOpaque(false);
+        JLabel stock = new JLabel("Stok: " + quantity(item.getCurrentStock()) + " " + item.getBaseUnit());
+        stock.setForeground(Color.WHITE); stock.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 11));
+        boolean critical = item.getCurrentStock().compareTo(item.getMinimumStock()) <= 0;
+        JLabel status = new JLabel(critical ? "KRITIS" : "AMAN", SwingConstants.CENTER); status.setOpaque(true);
+        status.setBackground(Color.WHITE); status.setForeground(critical ? new Color(190, 45, 45) : new Color(17, 120, 68));
+        status.setFont(new Font(Font.MONOSPACED, Font.BOLD, 10)); status.setBorder(new EmptyBorder(3, 7, 3, 7));
+        status.putClientProperty(FlatClientProperties.STYLE, "arc: 14;");
+        stockLine.add(stock); stockLine.add(status);
+        details.add(name); details.add(Box.createVerticalStrut(8)); details.add(stockLine);
+        details.add(itemDetail("Minimum: " + quantity(item.getMinimumStock()) + " " + item.getBaseUnit()));
+        details.add(itemDetail("Satuan: " + item.getBaseUnit()));
+        details.add(itemDetail("Kategori: " + categoryName(item.getCategory())));
+
+        JPanel center = new JPanel(new BorderLayout(12, 0)); center.setOpaque(false);
+        center.add(imageBox, BorderLayout.WEST); center.add(details, BorderLayout.CENTER);
+        JPanel footer = new JPanel(new BorderLayout(6, 0)); footer.setOpaque(false);
+        JLabel code = new JLabel(item.getSku()); code.setForeground(new Color(220, 239, 225)); code.setFont(new Font(Font.MONOSPACED, Font.BOLD, 11));
+        JPanel controls = new JPanel(new FlowLayout(FlowLayout.RIGHT, 5, 0)); controls.setOpaque(false);
+        if (hasAny(roles("ROLE_SUPER_ADMIN", "ROLE_OPERATIONAL_MANAGER", "ROLE_HEAD_WAREHOUSE"))) {
+            JButton edit = cardActionButton("Ubah", new Color(230, 245, 234));
+            edit.addActionListener(event -> { selectItemRow(rowIndex); withSelected(itemsTable, () -> showItemEditor(findItem(selected(itemsTable, 0)))); });
+            controls.add(edit);
+        }
+        JButton batches = cardActionButton("Batch", new Color(230, 245, 234));
+        batches.addActionListener(event -> { selectItemRow(rowIndex); withSelected(itemsTable, () -> showBatches(selected(itemsTable, 0))); });
+        controls.add(batches);
+        if (hasAny(roles("ROLE_SUPER_ADMIN", "ROLE_OPERATIONAL_MANAGER", "ROLE_HEAD_WAREHOUSE"))) {
+            JButton deactivate = cardActionButton("Nonaktifkan", new Color(179, 38, 38));
+            deactivate.addActionListener(event -> { selectItemRow(rowIndex); deactivateSelectedItem(); });
+            controls.add(deactivate);
+        }
+        footer.add(code, BorderLayout.WEST); footer.add(controls, BorderLayout.EAST);
+        card.add(center, BorderLayout.CENTER); card.add(footer, BorderLayout.SOUTH);
+        return card;
+    }
+
+    private static JLabel itemDetail(String text) {
+        JLabel label = new JLabel(text); label.setForeground(new Color(228, 239, 230));
+        label.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 10)); return label;
+    }
+
+    private JButton cardActionButton(String text, Color foreground) {
+        JButton button = new JButton(text); button.setForeground(foreground); button.setBackground(Color.WHITE);
+        button.setFont(new Font("Segoe UI", Font.BOLD, 10)); button.putClientProperty(FlatClientProperties.STYLE, "arc: 12; focusWidth: 0;");
+        button.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(Color.WHITE, 1, true), new EmptyBorder(5, 8, 5, 8)));
+        button.setFocusPainted(false); return button;
+    }
+
+    private JLabel itemImage(Item item) {
+        JLabel label = new JLabel("IMG", SwingConstants.CENTER); label.setForeground(new Color(145, 158, 148));
+        label.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        ImageIcon icon = loadItemImage(item);
+        if (icon != null) {
+            Image scaled = icon.getImage().getScaledInstance(94, 100, Image.SCALE_SMOOTH);
+            label.setText(""); label.setIcon(new ImageIcon(scaled));
+        }
+        return label;
+    }
+
+    private ImageIcon loadItemImage(Item item) {
+        if (item.getImagePath() != null && !item.getImagePath().isBlank()) {
+            java.io.File file = new java.io.File(item.getImagePath());
+            if (file.isFile()) return new ImageIcon(file.getAbsolutePath());
+            java.net.URL stored = getClass().getResource(item.getImagePath().startsWith("/") ? item.getImagePath() : "/" + item.getImagePath());
+            if (stored != null) return new ImageIcon(stored);
+        }
+        String slug = item.getName().trim().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-|-$", "");
+        for (String filename : List.of(item.getSku() + ".png", item.getSku() + ".jpg", slug + ".png", slug + ".jpg", slug + ".jpeg")) {
+            java.net.URL image = getClass().getResource("/images/barang/" + filename);
+            if (image != null) return new ImageIcon(image);
+        }
+        return null;
+    }
+
+    private void selectItemRow(int row) {
+        if (row >= 0 && row < itemsTable.getRowCount()) itemsTable.setRowSelectionInterval(row, row);
     }
 
     private JPanel buildSuppliersPage() {
@@ -1046,20 +1247,31 @@ final class InventoryFrame extends JFrame {
         return panel;
     }
 
-    private JPanel statCard(String heading, String value, String detail) {
+    private JPanel statCard(String heading, String value, String detail, Color iconColor, Color borderColor, String iconText) {
         JPanel card = new JPanel();
         card.setBackground(Color.WHITE);
-        card.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(BORDER), new EmptyBorder(14, 16, 14, 16)));
+        card.putClientProperty(FlatClientProperties.STYLE, "arc: 16; background: #FFFFFF; borderColor: " + toHex(borderColor) + ";");
+        card.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(borderColor, 1, true), new EmptyBorder(13, 15, 13, 15)));
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+        JPanel top = new JPanel(new BorderLayout()); top.setOpaque(false);
         JLabel label = new JLabel(heading);
         label.setForeground(MUTED); label.setFont(new Font("Segoe UI", Font.BOLD, 10));
+        JLabel icon = new JLabel(iconText, SwingConstants.CENTER); icon.setOpaque(true); icon.setBackground(iconColor);
+        icon.setForeground(borderColor.equals(new Color(245, 158, 11)) ? new Color(161, 98, 7) : GREEN);
+        icon.setFont(new Font("Segoe UI", Font.BOLD, 15)); icon.setPreferredSize(new Dimension(34, 34));
+        icon.putClientProperty(FlatClientProperties.STYLE, "arc: 10;");
+        top.add(label, BorderLayout.CENTER); top.add(icon, BorderLayout.EAST);
         JLabel number = new JLabel(value);
         number.setForeground(new Color(23, 33, 27)); number.setFont(new Font("Segoe UI", Font.BOLD, 28));
         statValues.add(number);
         JLabel caption = new JLabel(detail);
         caption.setForeground(MUTED); caption.setFont(new Font("Segoe UI", Font.PLAIN, 11));
-        card.add(label); card.add(Box.createVerticalStrut(8)); card.add(number); card.add(Box.createVerticalStrut(5)); card.add(caption);
+        card.add(top); card.add(Box.createVerticalStrut(7)); card.add(number); card.add(Box.createVerticalStrut(4)); card.add(caption);
         return card;
+    }
+
+    private static String toHex(Color color) {
+        return String.format("#%02X%02X%02X", color.getRed(), color.getGreen(), color.getBlue());
     }
 
     private void setStat(int index, String value) {
@@ -1134,11 +1346,20 @@ final class InventoryFrame extends JFrame {
     private JButton primaryButton(String text) { return styledButton(text, GREEN, Color.WHITE); }
     private JButton secondaryButton(String text) { return styledButton(text, new Color(238, 244, 239), new Color(39, 77, 52)); }
     private JButton dangerButton(String text) { return styledButton(text, new Color(255, 239, 237), new Color(151, 48, 40)); }
+    private JButton outlineButton(String text) {
+        JButton button = new JButton(text);
+        button.setFont(new Font("Segoe UI", Font.BOLD, 12)); button.setForeground(GREEN); button.setBackground(Color.WHITE);
+        button.putClientProperty(FlatClientProperties.STYLE, "arc: 12; focusWidth: 0; borderWidth: 1; borderColor: #113D2E;");
+        button.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(GREEN, 1, true), new EmptyBorder(7, 11, 7, 11)));
+        button.setFocusPainted(false); button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        return button;
+    }
 
     private JButton styledButton(String text, Color background, Color foreground) {
         JButton button = new JButton(text);
         button.setFont(new Font("Segoe UI", Font.BOLD, 12));
         button.setBackground(background); button.setForeground(foreground);
+        button.putClientProperty(FlatClientProperties.STYLE, "arc: 12; focusWidth: 0;");
         button.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(background), new EmptyBorder(8, 12, 8, 12)));
         button.setFocusPainted(false); button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         return button;

@@ -11,6 +11,7 @@ import com.inventori.fnb.service.PackageOrderService;
 import com.inventori.fnb.service.ReportExportService;
 import com.inventori.fnb.service.StockOpnameService;
 import com.inventori.fnb.service.UserAdministrationService;
+import com.formdev.flatlaf.FlatLightLaf;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
@@ -174,9 +175,9 @@ public class SwingDesktopRunner implements ApplicationRunner {
 
     private static void configureLookAndFeel() {
         try {
-            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-        } catch (ReflectiveOperationException | UnsupportedLookAndFeelException exception) {
-            log.debug("Look and feel sistem tidak tersedia; memakai tampilan Swing bawaan.", exception);
+            FlatLightLaf.setup();
+        } catch (RuntimeException exception) {
+            log.warn("FlatLaf gagal diaktifkan; memakai tampilan Swing bawaan.", exception);
         }
         UIManager.put("OptionPane.messageFont", new Font("Segoe UI", Font.PLAIN, 13));
         UIManager.put("OptionPane.buttonFont", new Font("Segoe UI", Font.BOLD, 12));
