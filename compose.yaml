@@ -3,14 +3,9 @@ services:
     build: .
     environment:
       SPRING_PROFILES_ACTIVE: local
-      DB_URL: ${DB_URL:-jdbc:mariadb://host.docker.internal:3306/fnb_inventory?serverTimezone=UTC}
+      DB_URL: ${DOCKER_DB_URL:-jdbc:mariadb://host.docker.internal:3306/inventory_db?serverTimezone=UTC}
       DB_USERNAME: ${DB_USERNAME:-root}
       DB_PASSWORD: ${DB_PASSWORD:-}
-      APP_PASSWORD_SUPERADMIN: ${APP_PASSWORD_SUPERADMIN:-Halo123}
-      APP_PASSWORD_WAREHOUSE: ${APP_PASSWORD_WAREHOUSE:-Halo123}
-      APP_PASSWORD_PURCHASING: ${APP_PASSWORD_PURCHASING:-Halo123}
-      APP_PASSWORD_CASHIER: ${APP_PASSWORD_CASHIER:-Halo123}
-      APP_PASSWORD_MANAGER: ${APP_PASSWORD_MANAGER:-Halo123}
-      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      APP_DESKTOP_ENABLED: ${APP_DESKTOP_ENABLED:-false}
     ports:
       - "127.0.0.1:8080:8080"

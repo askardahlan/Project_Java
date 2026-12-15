@@ -44,6 +44,7 @@ public class AlertService {
         alerts.findByActiveTrue().forEach(alert -> existing.put(alert.getAlertKey(), alert));
         Set<String> currentKeys = new HashSet<>();
         for (Item ingredient : items.findAll()) {
+            if (!ingredient.isActive()) continue;
             if (ingredient.getCurrentStock().compareTo(ingredient.getMinimumStock()) <= 0) {
                 String key = "LOW_STOCK:" + ingredient.getId();
                 currentKeys.add(key);

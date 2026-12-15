@@ -15,7 +15,7 @@ public interface ItemRepository extends JpaRepository<Item, String> {
     Optional<Item> findBySku(String sku);
     boolean existsByNameIgnoreCase(String name);
     boolean existsByNameIgnoreCaseAndSkuNot(String name, String sku); // untuk validasi saat Edit
-    @Query("select i from Item i where i.currentStock <= i.minStock")
+    @Query("select i from Item i where i.active = true and i.currentStock <= i.minStock")
     List<Item> findAllWithLowStock();
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select i from Item i where i.sku = :sku")

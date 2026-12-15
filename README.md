@@ -1,66 +1,54 @@
-# Prototype F&B Inventory
+# Sistem Inventaris F&B — Java Swing
 
-Web app dan REST API berbasis Java 21, Spring Boot 3.4, Spring Data JPA, Flyway, Thymeleaf, dan MariaDB. Source mengikuti root package `com.inventori.fnb` dengan lapisan `config`, `controller`, `dto`, `entity`, `exception`, `repository`, `restcontroller`, `scheduler`, dan `service`. Blueprint kebutuhan lengkap berada di `docs/BLUEPRINT_SISTEM_INVENTARIS_FNB.md`.
+Aplikasi desktop inventaris untuk mencatat barang masuk dan keluar, mengelola master barang/supplier, menjalankan stock opname, mengelola resep menu paket, mencatat order kasir, dan melihat laporan. UI dibuat dengan Java Swing; data disimpan di MariaDB memakai skema [inventory_db.sql](inventory_db.sql). Spring Boot dan JPA menjalankan layanan bisnis serta REST API opsional.
 
-## Akun demo dan session
+## Menyiapkan database
 
-Akun demo memakai username `superadmin`, `warehouse`, `purchasing`, `cashier`, dan `manager`; password lokal masing-masing adalah `Halo123`. Bootstrap menyimpan password dalam bentuk hash BCrypt. Session memakai cookie HttpOnly dan SameSite=Lax. Atur `SESSION_COOKIE_SECURE=true` bila aplikasi diakses melalui HTTPS.
+1. Jalankan MySQL/MariaDB, misalnya dari XAMPP.
+2. Impor `inventory_db.sql` melalui phpMyAdmin atau jalankan:
 
-## Menjalankan dengan XAMPP/MariaDB
+   ```sh
+   mysql -u root -p < inventory_db.sql
+   ```
 
-1. Jalankan layanan **MySQL** di XAMPP, lalu pastikan database `fnb_inventory` sudah ada.
-2. Secara default aplikasi memakai `localhost:3306`, user `root`, dan password kosong (default XAMPP). Ubah `DB_USERNAME` dan `DB_PASSWORD` jika akun MariaDB Anda berbeda.
-3. Dari folder `Prototype.FNB`, jalankan `./run-local.ps1`.
-4. Buka `http://localhost:8080/`. Gunakan password `Halo123` untuk akun demo.
+   Berkas SQL membuat database `inventory_db` beserta tabel, kategori, dan satuan dasar. Data barang dan supplier tidak dibuat otomatis; isi lewat aplikasi atau tambahkan data sendiri.
+3. Pengaturan bawaan memakai `localhost:3306`, user `root`, dan password kosong. Jika berbeda, atur `DB_URL`, `DB_USERNAME`, dan `DB_PASSWORD` di `.env` atau environment.
 
-Flyway memakai lokasi `db/migration-mysql` dan tabel riwayat `flyway_schema_history_mariadb`. Saat dipakai pada database berisi tabel, Flyway membuat baseline baru pada versi 3 sehingga data yang sudah ada tidak di-seed ulang. Hibernate tidak mengubah skema otomatis; database yang dipakai perlu memiliki tabel inventaris aplikasi.
+Hibernate memvalidasi skema saat aplikasi dimulai. Flyway tidak dijalankan karena `inventory_db.sql` menjadi sumber skema aktif dan folder migrasi lama ditujukan untuk database sebelumnya.
 
-Dashboard REST API tersedia di `http://localhost:8080/api/v1`; Swagger UI tersedia di `/swagger-ui.html`.
+## Menjalankan aplikasi
 
-## Aset frontend offline
+Jalankan dari PowerShell:
 
-Halaman aplikasi tidak memuat Tailwind atau Google Fonts dari CDN. Kelas utility yang dipakai template disediakan lokal di `src/main/resources/static/css/tailwind-offline.css`, font memakai font sistem, dan ikon memakai sprite SVG lokal.
+```powershell
+.\run-local.ps1
+```
 
-## Menjalankan dengan Docker
+Atau jalankan `mvn spring-boot:run`. Aplikasi membuka jendela login Swing setelah berhasil tersambung ke database. Jika database belum memiliki user, aplikasi meminta pembuatan akun administrator pertama. Akun dan role tersimpan pada tabel `users`, `roles`, dan `user_roles`.
 
-`docker compose up --build` menjalankan aplikasi yang terhubung ke MariaDB host melalui `host.docker.internal`. Pastikan MariaDB mengizinkan koneksi dari Docker Desktop dan kredensial `DB_USERNAME`/`DB_PASSWORD` mempunyai akses ke `fnb_inventory`. Untuk XAMPP lokal, menjalankan `./run-local.ps1` lebih sederhana.
-
-## Endpoint inventaris
-
-Semua endpoint memerlukan HTTP Basic:
-
-| Method | Endpoint | Fungsi |
-|---|---|---|
-| `GET` | `/api/v1/items` | Daftar barang dan saldo |
-| `POST` | `/api/v1/items` | Buat barang |
-| `POST` | `/api/v1/items/{id}/receipts` | Terima barang dan buat batch |
-| `POST` | `/api/v1/items/{id}/issues` | Pengeluaran manual dengan FEFO |
-| `POST` | `/api/v1/items/{id}/adjustments` | Adjustment stok dengan alasan |
-| `GET` | `/api/v1/stock-movements` | Riwayat mutasi per batch |
-| `GET/POST` | `/api/v1/packages` | Baca/buat menu paket dan komposisi |
-| `POST` | `/api/v1/packages/{id}/produce` | Produksi porsi, potong BOM secara atomik |
-| `POST` | `/api/v1/pos/orders/{id}` | Endpoint integrasi order POS |
-| `GET` | `/api/v1/reports/stock-movements/export.csv` | Ekspor mutasi stok ke CSV |
-| `GET` | `/api/v1/reports/stock-movements/export.pdf` | Ekspor mutasi stok ke PDF |
-
-Contoh membuat bahan:
+Untuk membuat JAR:
 
 ```sh
-curl -u admin:local-dev-change-this-password -H "Content-Type: application/json" \
-  -d '{"name":"Ayam fillet","baseUnit":"g","minimumStock":1000}' \
-  http://localhost:8080/api/v1/items
+mvn -DskipTests package
+java -jar target/Prototype.FNB.jar
 ```
 
-Contoh membuat resep:
+Java 21 atau lebih baru diperlukan. Atur `APP_DESKTOP_ENABLED=false` untuk menjalankan backend tanpa membuka jendela Swing, misalnya pada server tanpa desktop.
 
-```json
-{
-  "name": "Rice Bowl Ayam",
-  "items": [
-    { "itemId": 1, "quantity": 150 },
-    { "itemId": 2, "quantity": 200 }
-  ]
-}
-```
+## Alur inventaris
 
-Kuantitas resep memakai satuan dasar bahan dan merupakan kebutuhan per porsi. Produksi beberapa porsi gagal seluruhnya jika stok satu komponen tidak cukup.
+- **Barang masuk** memilih barang dan supplier yang tersimpan, lalu mengisi batch, kuantitas, satuan, harga beli, tanggal kedaluwarsa, catatan, serta lokasi dokumen opsional. Sistem membuat `item_batches` dan mutasi `IN`.
+- **Barang keluar** memilih barang dari daftar aktif, kuantitas dalam satuan yang kompatibel dengan satuan dasar, alasan dan referensi. Sistem mengurangi stok batch mengikuti FEFO dan menulis mutasi `OUT_MANUAL`.
+- **Stock opname** mencatat jumlah fisik dan alasan. Persetujuan mengubah stok lewat adjustment dan mencatat hasil di `stock_opnames`.
+- **Menu paket/kasir** menyimpan bahan resep di `package_components`. Pemrosesan order memakai stok bahan secara atomik.
+- **Laporan** menyediakan barang masuk, pemakaian, batch kedaluwarsa, serta ekspor CSV/PDF.
+
+Stok saat ini dihitung per barang dan batch, tanpa pemisahan gudang/lokasi. Gunakan jumlah dan satuan yang tercantum pada pilihan barang di form.
+
+## REST API
+
+API untuk integrasi yang sudah ada tetap tersedia pada `/api/v1` dan `/api` dengan HTTP Basic memakai akun aplikasi. Dokumentasi OpenAPI berada di `http://localhost:8080/swagger-ui.html`. UI operasional utama adalah aplikasi Swing.
+
+## Docker
+
+`docker compose up --build` menjalankan backend dalam mode tanpa layar dan menghubungkannya ke MariaDB host melalui `host.docker.internal`. Atur `DOCKER_DB_URL` jika alamat database berbeda. Untuk memakai antarmuka Swing, jalankan aplikasi secara lokal dengan `run-local.ps1`.

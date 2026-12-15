@@ -3,6 +3,7 @@ package com.inventori.fnb.repository;
 import com.inventori.fnb.entity.StockMovement;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import java.time.Instant;
@@ -10,6 +11,7 @@ import java.util.Collection;
 import java.util.List;
 
 public interface StockMovementRepository extends JpaRepository<StockMovement, Long> {
+    @EntityGraph(attributePaths = {"item", "batch", "batch.supplier"})
     List<StockMovement> findAllByOrderByCreatedAtDesc();
 
     @Query("select m from StockMovement m join fetch m.item i join fetch m.batch b left join fetch b.supplier s " +

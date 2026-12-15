@@ -1,7 +1,6 @@
 package com.inventori.fnb.config;
 
 import com.inventori.fnb.repository.UserRepository;
-import org.springframework.http.HttpMethod;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -16,36 +15,13 @@ public class SecurityConfig {
     @Bean
     SecurityFilterChain apiSecurity(HttpSecurity http) throws Exception {
         return http
-                .csrf(org.springframework.security.config.Customizer.withDefaults())
-                .sessionManagement(session -> session.sessionFixation(fixation -> fixation.migrateSession()))
+                .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/login", "/css/**", "/error", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
-                        .requestMatchers("/", "/dashboard").hasAnyRole("SUPER_ADMIN", "OPERATIONAL_MANAGER", "HEAD_WAREHOUSE", "PURCHASING", "CASHIER", "USER")
-                        .requestMatchers("/users/**").hasRole("SUPER_ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/alerts/low-stock-email").hasAnyRole("SUPER_ADMIN", "HEAD_WAREHOUSE", "OPERATIONAL_MANAGER", "PURCHASING")
-                        .requestMatchers("/alerts/**").hasAnyRole("SUPER_ADMIN", "HEAD_WAREHOUSE", "OPERATIONAL_MANAGER")
-                        .requestMatchers(HttpMethod.POST, "/suppliers/*/delete").hasAnyRole("SUPER_ADMIN", "OPERATIONAL_MANAGER")
-                        .requestMatchers("/adjustments/results", "/adjustments/results/**").hasAnyRole("SUPER_ADMIN", "OPERATIONAL_MANAGER", "HEAD_WAREHOUSE")
-                        .requestMatchers(HttpMethod.POST, "/adjustments/*/approve", "/adjustments/*/reject").hasAnyRole("SUPER_ADMIN", "OPERATIONAL_MANAGER")
-                        .requestMatchers("/goods-in/**", "/batch-references/**", "/item-images/**", "/suppliers/**").hasAnyRole("SUPER_ADMIN", "OPERATIONAL_MANAGER", "HEAD_WAREHOUSE", "PURCHASING")
-                        .requestMatchers("/packages/**").hasAnyRole("SUPER_ADMIN", "HEAD_WAREHOUSE", "OPERATIONAL_MANAGER")
-                        .requestMatchers("/cashier", "/cashier/**", "/pos/**").hasAnyRole("SUPER_ADMIN", "OPERATIONAL_MANAGER", "CASHIER")
-                        .requestMatchers("/goods-out/**").hasAnyRole("SUPER_ADMIN", "HEAD_WAREHOUSE", "OPERATIONAL_MANAGER")
-                        .requestMatchers("/adjustments/**").hasAnyRole("SUPER_ADMIN", "HEAD_WAREHOUSE")
-                        .requestMatchers("/reports/incoming", "/reports/incoming.csv", "/reports/incoming.pdf", "/reports/incoming/**").hasRole("PURCHASING")
-                        .requestMatchers("/reports/**").hasAnyRole("SUPER_ADMIN", "OPERATIONAL_MANAGER", "HEAD_WAREHOUSE", "PURCHASING")
-                        .requestMatchers(HttpMethod.GET, "/items/new").hasAnyRole("SUPER_ADMIN", "HEAD_WAREHOUSE", "OPERATIONAL_MANAGER")
-                        .requestMatchers(HttpMethod.POST, "/items").hasAnyRole("SUPER_ADMIN", "HEAD_WAREHOUSE", "OPERATIONAL_MANAGER")
-                        .requestMatchers(HttpMethod.GET, "/items/*/edit").hasAnyRole("SUPER_ADMIN", "HEAD_WAREHOUSE", "OPERATIONAL_MANAGER")
-                        .requestMatchers(HttpMethod.POST, "/items/*/edit").hasAnyRole("SUPER_ADMIN", "HEAD_WAREHOUSE", "OPERATIONAL_MANAGER")
-                        .requestMatchers(HttpMethod.POST, "/items/*/deactivate").hasAnyRole("SUPER_ADMIN", "OPERATIONAL_MANAGER")
-                        .requestMatchers("/items/**").hasAnyRole("SUPER_ADMIN", "OPERATIONAL_MANAGER", "HEAD_WAREHOUSE", "PURCHASING")
+                        .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**", "/webjars/**").permitAll()
                         .requestMatchers("/api/v1/pos/**").hasAnyRole("SUPER_ADMIN", "OPERATIONAL_MANAGER", "CASHIER")
-                        .requestMatchers("/api/v1/**").hasAnyRole("SUPER_ADMIN", "OPERATIONAL_MANAGER", "HEAD_WAREHOUSE", "PURCHASING")
-                        .requestMatchers("/api/**").hasAnyRole("SUPER_ADMIN", "OPERATIONAL_MANAGER", "HEAD_WAREHOUSE", "PURCHASING")
-                        .anyRequest().authenticated())
-                .formLogin(form -> form.loginPage("/login").defaultSuccessUrl("/dashboard", true).permitAll())
-                .logout(logout -> logout.logoutSuccessUrl("/login?logout").permitAll())
+                        .requestMatchers("/api/v1/**", "/api/**").hasAnyRole("SUPER_ADMIN", "OPERATIONAL_MANAGER", "HEAD_WAREHOUSE", "PURCHASING")
+                        .anyRequest().denyAll())
+                .httpBasic(basic -> { })
                 .build();
     }
 

@@ -106,6 +106,10 @@ public class MasterDataService {
     @Transactional
     public Supplier createSupplier(String name, String contactName, String phone, String email, int leadTimeDays) {
         if (name == null || name.isBlank()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Nama pemasok wajib diisi");
+        requireLength(name.trim(), 80, "Nama supplier");
+        requireLength(contactName, 100, "Nama kontak");
+        requireLength(phone, 40, "Telepon");
+        requireLength(email, 160, "Email");
         if (leadTimeDays < 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Lead time tidak boleh negatif");
         return suppliers.save(new Supplier(name.trim(), contactName, phone, email, leadTimeDays));
     }
@@ -117,6 +121,10 @@ public class MasterDataService {
     public Supplier updateSupplier(Long id, String name, String contact, String phone, String email, int leadTimeDays) {
         Supplier supplier = suppliers.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Supplier tidak ditemukan"));
         if (name == null || name.isBlank() || leadTimeDays < 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Data supplier tidak valid");
+        requireLength(name.trim(), 80, "Nama supplier");
+        requireLength(contact, 100, "Nama kontak");
+        requireLength(phone, 40, "Telepon");
+        requireLength(email, 160, "Email");
         supplier.update(name.trim(), contact, phone, email, leadTimeDays);
         return supplier;
     }
@@ -135,5 +143,9 @@ public class MasterDataService {
             throw new IllegalStateException("Supplier memiliki riwayat barang masuk dan tidak dapat dihapus.");
         }
         suppliers.delete(supplier);
+    }
+
+    private void requireLength(String value, int limit, String label) {
+        if (value != null && value.length() > limit) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, label + " maksimal " + limit + " karakter.");
     }
 }

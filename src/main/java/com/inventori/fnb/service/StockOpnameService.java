@@ -30,6 +30,8 @@ public class StockOpnameService {
     public StockOpname submit(String itemId, BigDecimal physicalQty, String reason, String reference, String submittedBy) {
         BigDecimal counted = quantity3(physicalQty);
         if (counted.signum() < 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Stok fisik tidak boleh negatif.");
+        requireLength(reference, 200, "Referensi stock opname");
+        requireLength(submittedBy, 80, "Nama pengaju");
         validateReason(reason);
         var item = items.findLockedById(itemId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Barang tidak ditemukan."));
@@ -40,6 +42,8 @@ public class StockOpnameService {
     public StockOpname submitDelta(String itemId, BigDecimal delta, String reason, String reference, String submittedBy) {
         BigDecimal adjustment = quantity3(delta);
         if (adjustment.signum() == 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selisih stok tidak boleh nol.");
+        requireLength(reference, 200, "Referensi stock opname");
+        requireLength(submittedBy, 80, "Nama pengaju");
         validateReason(reason);
         var item = items.findLockedById(itemId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Barang tidak ditemukan."));
@@ -72,10 +76,16 @@ public class StockOpnameService {
     private BigDecimal quantity3(BigDecimal value) {
         if (value == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Jumlah fisik wajib diisi.");
         try {
-            return value.setScale(3, RoundingMode.UNNECESSARY);
+            value = value.setScale(3, RoundingMode.UNNECESSARY);
         } catch (ArithmeticException exception) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Jumlah fisik maksimal memiliki 3 angka desimal.");
         }
+        if (value.precision() - value.scale() > 11) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Jumlah fisik melebihi batas kolom database.");
+        return value;
+    }
+
+    private void requireLength(String value, int limit, String label) {
+        if (value != null && value.length() > limit) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, label + " maksimal " + limit + " karakter.");
     }
 
     private void validateReason(String reason) {

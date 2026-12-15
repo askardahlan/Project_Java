@@ -1,8 +1,0 @@
-/* Offline Tailwind utility subset used by current Thymeleaf templates. */
-.flex { display: flex; }
-.flex-wrap { flex-wrap: wrap; }
-.gap-2 { gap: 0.5rem; }
-.font-semibold { font-weight: 600; }
-.inline { display: inline; }
-.text-red-700 { color: #b91c1c; }
-.text-green-700 { color: #15803d; }

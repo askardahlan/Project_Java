@@ -15,10 +15,7 @@ import com.lowagie.text.Paragraph;
 import com.lowagie.text.pdf.PdfPTable;
 import com.lowagie.text.pdf.PdfWriter;
 import com.opencsv.CSVWriter;
-import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
 import org.springframework.stereotype.Service;
-import org.thymeleaf.TemplateEngine;
-import org.thymeleaf.context.Context;
 import org.springframework.transaction.annotation.Transactional;
 import java.io.ByteArrayOutputStream;
 import java.io.OutputStreamWriter;
@@ -27,7 +24,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.util.Map;
 import java.util.List;
 
 @Service
@@ -36,14 +32,12 @@ public class ReportExportService {
     private final ItemBatchRepository batches;
     private final ItemRepository items;
     private final SupplierRepository suppliers;
-    private final TemplateEngine templateEngine;
     public ReportExportService(StockMovementRepository movements, ItemBatchRepository batches,
-                               ItemRepository items, SupplierRepository suppliers, TemplateEngine templateEngine) {
+                               ItemRepository items, SupplierRepository suppliers) {
         this.movements = movements;
         this.batches = batches;
         this.items = items;
         this.suppliers = suppliers;
-        this.templateEngine = templateEngine;
     }
 
     @Transactional(readOnly = true)
@@ -81,7 +75,11 @@ public class ReportExportService {
         var rows = incomingGoods(startDate, endDate, itemSku, supplierId);
         String period = startDate == null || endDate == null ? "Semua tanggal (" + LocalDate.now().getYear() + ")"
                 : formatDate(startDate) + " – " + formatDate(endDate);
-        return renderPdf("reports/pdf/incoming-goods", Map.of("rows", rows, "period", period));
+        return pdf("Laporan Barang Masuk | " + period,
+                new String[]{"SKU", "Barang", "Batch", "Jumlah", "Satuan", "Supplier", "Harga", "Kedaluwarsa", "Tanggal masuk"},
+                rows.stream().map(row -> new String[]{row.sku(), row.itemName(), row.batchNumber(),
+                        row.quantity().toPlainString(), row.unit(), row.supplier(), row.purchasePrice().toPlainString(),
+                        row.expiryDate(), row.entryDate()}).toList());
     }
 
     @Transactional(readOnly = true)
@@ -119,32 +117,21 @@ public class ReportExportService {
     @Transactional(readOnly = true)
     public byte[] bestSellerPdf(LocalDate startDate, LocalDate endDate) {
         var rows = bestSellers(startDate, endDate);
-        return renderPdf("reports/pdf/best-sellers", Map.of("rows", rows,
-                "period", formatDate(startDate) + " - " + formatDate(endDate)));
+        return pdf("Laporan Pemakaian Barang | " + formatDate(startDate) + " - " + formatDate(endDate),
+                new String[]{"SKU", "Barang", "Jumlah keluar", "Satuan"},
+                rows.stream().map(row -> new String[]{row.getSku(), row.getItemName(),
+                        row.getTotalQuantity().toPlainString(), row.getBaseUnit()}).toList());
     }
 
     @Transactional(readOnly = true)
     public byte[] expiringPdf(int days) {
         var rows = expiringBatches(days);
         LocalDate startDate = LocalDate.now();
-        return renderPdf("reports/pdf/expiring-batches", Map.of("rows", rows,
-                "period", formatDate(startDate) + " - " + formatDate(startDate.plusDays(days)), "today", startDate));
-    }
-
-    private byte[] renderPdf(String template, Map<String, Object> values) {
-        Context context = new Context();
-        context.setVariables(values);
-        String renderedHtml = templateEngine.process(template, context)
-                .replaceFirst("^[\\uFEFF\\s]*", "");
-        try (ByteArrayOutputStream output = new ByteArrayOutputStream()) {
-            String baseUri = ReportExportService.class.getResource("/").toExternalForm();
-            new PdfRendererBuilder().useFastMode()
-                    .withHtmlContent(renderedHtml, baseUri)
-                    .toStream(output).run();
-            return output.toByteArray();
-        } catch (Exception exception) {
-            throw new IllegalStateException("Gagal membuat PDF laporan", exception);
-        }
+        return pdf("Laporan Batch Kedaluwarsa | " + formatDate(startDate) + " - " + formatDate(startDate.plusDays(days)),
+                new String[]{"Batch", "SKU", "Barang", "Sisa stok", "Satuan", "Kedaluwarsa", "Status"},
+                rows.stream().map(batch -> new String[]{batch.getBatchNumber(), batch.getItem().getSku(), batch.getItem().getName(),
+                        batch.getRemainingQty().toPlainString(), batch.getItem().getBaseUnit(), String.valueOf(batch.getExpiredDate()),
+                        batch.getExpiredDate().isBefore(LocalDate.now()) ? "EXPIRED" : "EXPIRING"}).toList());
     }
 
     private String formatDate(LocalDate date) {

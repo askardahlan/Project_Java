@@ -31,7 +31,7 @@ public class MenuPackageService {
 
     @Transactional
     public MenuPackage saveRecipe(Long id, String name, List<String> itemIds, List<BigDecimal> quantities) {
-        if (name == null || name.isBlank()) throw new IllegalArgumentException("Nama menu wajib diisi.");
+        if (name == null || name.isBlank() || name.trim().length() > 100) throw new IllegalArgumentException("Nama menu wajib diisi, maksimal 100 karakter.");
         if (itemIds == null || quantities == null || itemIds.isEmpty() || itemIds.size() != quantities.size()) {
             throw new IllegalArgumentException("Tambahkan setidaknya satu bahan dengan takaran yang valid.");
         }
