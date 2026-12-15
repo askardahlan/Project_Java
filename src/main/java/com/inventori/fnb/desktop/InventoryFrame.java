@@ -1249,9 +1249,6 @@ final class InventoryFrame extends JFrame {
     private void showError(Throwable exception) {
         String message = exception.getMessage();
         if (message == null || message.isBlank()) message = "Operasi tidak dapat diselesaikan.";
-        if (exception instanceof org.springframework.web.server.ResponseStatusException response && response.getReason() != null) {
-            message = response.getReason();
-        }
         JOptionPane.showMessageDialog(this, message, "Tidak dapat menyimpan data", JOptionPane.WARNING_MESSAGE);
     }
 

@@ -1,5 +1,6 @@
 package com.inventori.fnb.service;
 
+import com.inventori.fnb.exception.ResourceNotFoundException;
 import com.inventori.fnb.entity.Item;
 import com.inventori.fnb.entity.ItemBatch;
 import com.inventori.fnb.entity.MenuPackage;
@@ -13,10 +14,8 @@ import com.inventori.fnb.repository.ItemBatchRepository;
 import com.inventori.fnb.repository.MenuPackageRepository;
 import com.inventori.fnb.repository.StockMovementRepository;
 import com.inventori.fnb.repository.SupplierRepository;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
@@ -42,7 +41,7 @@ public class InventoryService {
     @Transactional
     public Item createItem(String name, String unit, BigDecimal minimum) {
         minimum = quantity3(minimum, "Stok minimum");
-        if (minimum.signum() < 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Stok minimum tidak boleh negatif");
+        if (minimum.signum() < 0) throw new IllegalArgumentException("Stok minimum tidak boleh negatif");
         String sku = "SKU-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         String normalizedUnit = QuantityUnit.canonicalBaseUnit(unit);
         return items.save(new Item(sku, name, Item.Category.RAW_MATERIAL, normalizedUnit, normalizedUnit, BigDecimal.ONE, minimum, false));
@@ -60,7 +59,7 @@ public class InventoryService {
         }
         minimum = quantity3(minimum, "Stok minimum");
         conversionFactor = quantity3(conversionFactor, "Faktor konversi");
-        if (minimum.signum() < 0 || conversionFactor.signum() <= 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Stok minimum atau faktor konversi tidak valid");
+        if (minimum.signum() < 0 || conversionFactor.signum() <= 0) throw new IllegalArgumentException("Stok minimum atau faktor konversi tidak valid");
         return items.save(new Item(sku.trim(), name.trim(), category, QuantityUnit.canonicalBaseUnit(unit), conversionUnit.trim(),
                 conversionFactor, minimum, perishable));
     }
@@ -69,14 +68,14 @@ public class InventoryService {
     public Item createItem(String sku, String name, Item.Category category, String unit,
                            BigDecimal minimum, boolean perishable) {
         if (sku == null || sku.isBlank() || sku.trim().length() > 40) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "SKU wajib diisi dan maksimal 40 karakter.");
+            throw new IllegalArgumentException("SKU wajib diisi dan maksimal 40 karakter.");
         }
         if (name == null || name.isBlank() || name.trim().length() > 80) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Nama barang wajib diisi dan maksimal 80 karakter.");
+            throw new IllegalArgumentException("Nama barang wajib diisi dan maksimal 80 karakter.");
         }
         String baseUnit = QuantityUnit.canonicalBaseUnit(unit);
         if (!Set.of("ML", "G", "Pcs").contains(baseUnit)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Satuan barang harus ml, g, atau pcs.");
+            throw new IllegalArgumentException("Satuan barang harus ml, g, atau pcs.");
         }
         if (items.findBySku(sku.trim()).isPresent()) {
             throw new org.springframework.dao.DuplicateKeyException("SKU sudah digunakan.");
@@ -106,16 +105,16 @@ public class InventoryService {
     public StockMovement receive(String id, Long supplierId, String batchNumber, BigDecimal quantity, BigDecimal purchasePrice,
                                  LocalDate expiredDate, String reference, String referenceDocumentPath) {
         quantity = quantity3(quantity, "Jumlah penerimaan");
-        if (quantity.signum() <= 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Jumlah harus lebih dari nol");
-        if (purchasePrice == null || purchasePrice.signum() < 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Harga beli tidak valid");
-        if (batchNumber == null || batchNumber.isBlank()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Nomor batch wajib diisi");
+        if (quantity.signum() <= 0) throw new IllegalArgumentException("Jumlah harus lebih dari nol");
+        if (purchasePrice == null || purchasePrice.signum() < 0) throw new IllegalArgumentException("Harga beli tidak valid");
+        if (batchNumber == null || batchNumber.isBlank()) throw new IllegalArgumentException("Nomor batch wajib diisi");
         requireLength(batchNumber.trim(), 80, "Nomor batch");
         requireLength(reference, 200, "Referensi penerimaan");
         requireLength(referenceDocumentPath, 255, "Referensi dokumen");
-        if (purchasePrice.precision() - purchasePrice.scale() > 12) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Harga beli melebihi batas kolom database.");
+        if (purchasePrice.precision() - purchasePrice.scale() > 12) throw new IllegalArgumentException("Harga beli melebihi batas kolom database.");
         Item ingredient = lockItem(id);
-        Supplier supplier = supplierId == null ? null : suppliers.findById(supplierId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Supplier tidak ditemukan"));
-        if (ingredient.isPerishable() && expiredDate == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tanggal kadaluarsa wajib untuk barang perishable");
+        Supplier supplier = supplierId == null ? null : suppliers.findById(supplierId).orElseThrow(() -> new ResourceNotFoundException("Supplier tidak ditemukan"));
+        if (ingredient.isPerishable() && expiredDate == null) throw new IllegalArgumentException("Tanggal kadaluarsa wajib untuk barang perishable");
         ItemBatch batch = batches.save(new ItemBatch(ingredient, supplier, batchNumber.trim(), quantity,
                 purchasePrice.setScale(2, RoundingMode.HALF_UP), expiredDate, referenceDocumentPath));
         ingredient.adjustStock(quantity);
@@ -125,9 +124,9 @@ public class InventoryService {
     @Transactional
     public List<StockMovement> consumeRecipe(Long recipeId, BigDecimal portions, String reference) {
         portions = quantity3(portions, "Jumlah porsi");
-        if (portions.signum() <= 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Jumlah porsi harus lebih dari nol");
+        if (portions.signum() <= 0) throw new IllegalArgumentException("Jumlah porsi harus lebih dari nol");
         requireLength(reference, 200, "Referensi order");
-        MenuPackage recipe = recipes.findById(recipeId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Resep tidak ditemukan"));
+        MenuPackage recipe = recipes.findById(recipeId).orElseThrow(() -> new ResourceNotFoundException("Resep tidak ditemukan"));
         Map<String, BigDecimal> required = new TreeMap<>();
         for (PackageComponent line : recipe.getComponents()) {
             BigDecimal amount = quantity3(line.getQuantity().multiply(portions), "Kebutuhan resep");
@@ -144,7 +143,7 @@ public class InventoryService {
     @Transactional
     public List<StockMovement> issueManual(String itemId, BigDecimal quantity, String reference, String reason) {
         BigDecimal amount = quantity3(quantity, "Jumlah barang keluar");
-        if (amount.signum() <= 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Jumlah barang keluar harus lebih dari nol");
+        if (amount.signum() <= 0) throw new IllegalArgumentException("Jumlah barang keluar harus lebih dari nol");
         requireLength(reference, 200, "Referensi barang keluar");
         requireLength(reason, 40, "Alasan barang keluar");
         return consumeByFefo(Map.of(itemId, amount),
@@ -154,10 +153,10 @@ public class InventoryService {
     @Transactional
     public List<StockMovement> adjustStock(String itemId, BigDecimal delta, String reason, String reference) {
         BigDecimal amount = quantity3(delta, "Selisih stok");
-        if (amount.signum() == 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selisih stok tidak boleh nol");
+        if (amount.signum() == 0) throw new IllegalArgumentException("Selisih stok tidak boleh nol");
         requireLength(reference, 200, "Referensi adjustment");
         if (reason == null || !Set.of("DAMAGED", "EXPIRED", "LOST", "INPUT_ERROR").contains(reason)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Alasan adjustment harus DAMAGED, EXPIRED, LOST, atau INPUT_ERROR");
+            throw new IllegalArgumentException("Alasan adjustment harus DAMAGED, EXPIRED, LOST, atau INPUT_ERROR");
         }
         Item ingredient = lockItem(itemId);
         return postAdjustment(ingredient, amount, reason, reference);
@@ -166,10 +165,10 @@ public class InventoryService {
     @Transactional
     public List<StockMovement> adjustToPhysicalCount(String itemId, BigDecimal physicalQty, String reason, String reference) {
         physicalQty = quantity3(physicalQty, "Stok fisik");
-        if (physicalQty.signum() < 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Stok fisik tidak boleh negatif");
+        if (physicalQty.signum() < 0) throw new IllegalArgumentException("Stok fisik tidak boleh negatif");
         requireLength(reference, 200, "Referensi adjustment");
         if (reason == null || !Set.of("DAMAGED", "EXPIRED", "LOST", "INPUT_ERROR").contains(reason)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Alasan adjustment harus DAMAGED, EXPIRED, LOST, atau INPUT_ERROR");
+            throw new IllegalArgumentException("Alasan adjustment harus DAMAGED, EXPIRED, LOST, atau INPUT_ERROR");
         }
         Item item = lockItem(itemId);
         BigDecimal delta = physicalQty.subtract(item.getCurrentStock());
@@ -233,20 +232,20 @@ public class InventoryService {
     }
 
     private BigDecimal quantity3(BigDecimal value, String label) {
-        if (value == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, label + " wajib diisi");
+        if (value == null) throw new IllegalArgumentException(label + " wajib diisi");
         try { value = value.setScale(3, RoundingMode.UNNECESSARY); }
         catch (ArithmeticException exception) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, label + " maksimal memiliki 3 angka desimal");
+            throw new IllegalArgumentException(label + " maksimal memiliki 3 angka desimal");
         }
-        if (value.precision() - value.scale() > 11) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, label + " melebihi batas kolom database.");
+        if (value.precision() - value.scale() > 11) throw new IllegalArgumentException(label + " melebihi batas kolom database.");
         return value;
     }
 
     private void requireLength(String value, int limit, String label) {
-        if (value != null && value.length() > limit) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, label + " maksimal " + limit + " karakter.");
+        if (value != null && value.length() > limit) throw new IllegalArgumentException(label + " maksimal " + limit + " karakter.");
     }
 
     private Item lockItem(String id) {
-        return items.findLockedById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Bahan tidak ditemukan"));
+        return items.findLockedById(id).orElseThrow(() -> new ResourceNotFoundException("Bahan tidak ditemukan"));
     }
 }

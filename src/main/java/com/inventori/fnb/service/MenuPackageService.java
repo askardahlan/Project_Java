@@ -1,15 +1,14 @@
 package com.inventori.fnb.service;
 
+import com.inventori.fnb.exception.ResourceNotFoundException;
 import com.inventori.fnb.entity.Item;
 import com.inventori.fnb.entity.MenuPackage;
 import com.inventori.fnb.entity.PackageComponent;
 import com.inventori.fnb.entity.QuantityUnit;
 import com.inventori.fnb.repository.ItemRepository;
 import com.inventori.fnb.repository.MenuPackageRepository;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -37,7 +36,7 @@ public class MenuPackageService {
         }
 
         MenuPackage recipe = id == null ? new MenuPackage(name.trim()) : packages.findByIdWithComponents(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Menu paket tidak ditemukan."));
+                .orElseThrow(() -> new ResourceNotFoundException("Menu paket tidak ditemukan."));
         Map<String, PackageComponent> existing = new HashMap<>();
         recipe.getComponents().forEach(component -> existing.put(component.getItem().getId(), component));
         Set<String> submittedItems = new HashSet<>();
@@ -75,7 +74,7 @@ public class MenuPackageService {
     @Transactional
     public void deleteRecipe(Long id) {
         MenuPackage recipe = packages.findByIdWithComponents(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Menu paket tidak ditemukan."));
+                .orElseThrow(() -> new ResourceNotFoundException("Menu paket tidak ditemukan."));
         recipe.clearComponents();
         packages.delete(recipe);
         packages.flush();

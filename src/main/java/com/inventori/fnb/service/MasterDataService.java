@@ -1,15 +1,14 @@
 package com.inventori.fnb.service;
 
+import com.inventori.fnb.exception.ResourceNotFoundException;
 import com.inventori.fnb.entity.Item;
 import com.inventori.fnb.entity.QuantityUnit;
 import com.inventori.fnb.entity.Supplier;
 import com.inventori.fnb.repository.ItemRepository;
 import com.inventori.fnb.repository.ItemBatchRepository;
 import com.inventori.fnb.repository.SupplierRepository;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Set;
@@ -58,7 +57,7 @@ public class MasterDataService {
     @Transactional(readOnly = true)
     public Item activeItem(String sku) {
         return items.findById(sku).filter(Item::isActive)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Barang tidak ditemukan"));
+                .orElseThrow(() -> new ResourceNotFoundException("Barang tidak ditemukan"));
     }
 
     @Transactional
@@ -66,23 +65,23 @@ public class MasterDataService {
                            BigDecimal minimumStock, boolean perishable) {
         Item item = activeItem(sku);
         if (name == null || name.isBlank() || name.trim().length() > 80) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Nama barang wajib diisi dan maksimal 80 karakter.");
+            throw new IllegalArgumentException("Nama barang wajib diisi dan maksimal 80 karakter.");
         }
         if (items.existsByNameIgnoreCaseAndSkuNot(name.trim(), sku)) {
             throw new org.springframework.dao.DuplicateKeyException("Nama barang sudah digunakan.");
         }
         String normalizedUnit = QuantityUnit.canonicalBaseUnit(baseUnit);
         if (!Set.of("ML", "G", "Pcs").contains(normalizedUnit)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Satuan barang harus ml, g, atau pcs.");
+            throw new IllegalArgumentException("Satuan barang harus ml, g, atau pcs.");
         }
         if (minimumStock == null || minimumStock.signum() < 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Stok minimum tidak boleh negatif.");
+            throw new IllegalArgumentException("Stok minimum tidak boleh negatif.");
         }
         BigDecimal normalizedMinimum;
         try {
             normalizedMinimum = minimumStock.setScale(3, RoundingMode.UNNECESSARY);
         } catch (ArithmeticException exception) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Stok minimum maksimal 3 angka desimal.");
+            throw new IllegalArgumentException("Stok minimum maksimal 3 angka desimal.");
         }
         item.update(item.getSku(), name.trim(), category, normalizedUnit, item.getConversionUnit(),
                 item.getConversionFactor(), normalizedMinimum, perishable);
@@ -92,25 +91,25 @@ public class MasterDataService {
     @Transactional
     public Item updateItem(String id, String sku, String name, Item.Category category, String baseUnit,
                            String conversionUnit, BigDecimal conversionFactor, BigDecimal minimumStock, boolean perishable) {
-        Item item = items.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Barang tidak ditemukan"));
+        Item item = items.findById(id).orElseThrow(() -> new ResourceNotFoundException("Barang tidak ditemukan"));
         item.update(sku, name, category, baseUnit, conversionUnit, conversionFactor, minimumStock, perishable);
         return item;
     }
 
     @Transactional
     public void deactivateItem(String id) {
-        Item item = items.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Barang tidak ditemukan"));
+        Item item = items.findById(id).orElseThrow(() -> new ResourceNotFoundException("Barang tidak ditemukan"));
         item.deactivate();
     }
 
     @Transactional
     public Supplier createSupplier(String name, String contactName, String phone, String email, int leadTimeDays) {
-        if (name == null || name.isBlank()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Nama pemasok wajib diisi");
+        if (name == null || name.isBlank()) throw new IllegalArgumentException("Nama pemasok wajib diisi");
         requireLength(name.trim(), 80, "Nama supplier");
         requireLength(contactName, 100, "Nama kontak");
         requireLength(phone, 40, "Telepon");
         requireLength(email, 160, "Email");
-        if (leadTimeDays < 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Lead time tidak boleh negatif");
+        if (leadTimeDays < 0) throw new IllegalArgumentException("Lead time tidak boleh negatif");
         return suppliers.save(new Supplier(name.trim(), contactName, phone, email, leadTimeDays));
     }
 
@@ -119,8 +118,8 @@ public class MasterDataService {
 
     @Transactional
     public Supplier updateSupplier(Long id, String name, String contact, String phone, String email, int leadTimeDays) {
-        Supplier supplier = suppliers.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Supplier tidak ditemukan"));
-        if (name == null || name.isBlank() || leadTimeDays < 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Data supplier tidak valid");
+        Supplier supplier = suppliers.findById(id).orElseThrow(() -> new ResourceNotFoundException("Supplier tidak ditemukan"));
+        if (name == null || name.isBlank() || leadTimeDays < 0) throw new IllegalArgumentException("Data supplier tidak valid");
         requireLength(name.trim(), 80, "Nama supplier");
         requireLength(contact, 100, "Nama kontak");
         requireLength(phone, 40, "Telepon");
@@ -131,14 +130,14 @@ public class MasterDataService {
 
     @Transactional
     public void deactivateSupplier(Long id) {
-        Supplier supplier = suppliers.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Supplier tidak ditemukan"));
+        Supplier supplier = suppliers.findById(id).orElseThrow(() -> new ResourceNotFoundException("Supplier tidak ditemukan"));
         supplier.deactivate();
     }
 
     @Transactional
     public void deleteSupplier(Long id) {
         Supplier supplier = suppliers.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Supplier tidak ditemukan"));
+                .orElseThrow(() -> new ResourceNotFoundException("Supplier tidak ditemukan"));
         if (batches.existsBySupplier_Id(id)) {
             throw new IllegalStateException("Supplier memiliki riwayat barang masuk dan tidak dapat dihapus.");
         }
@@ -146,6 +145,6 @@ public class MasterDataService {
     }
 
     private void requireLength(String value, int limit, String label) {
-        if (value != null && value.length() > limit) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, label + " maksimal " + limit + " karakter.");
+        if (value != null && value.length() > limit) throw new IllegalArgumentException(label + " maksimal " + limit + " karakter.");
     }
 }

@@ -1,6 +1,6 @@
 # Sistem Inventaris F&B — Java Swing
 
-Aplikasi desktop inventaris untuk mencatat barang masuk dan keluar, mengelola master barang/supplier, menjalankan stock opname, mengelola resep menu paket, mencatat order kasir, dan melihat laporan. UI dibuat dengan Java Swing; data disimpan di MariaDB memakai skema [inventory_db.sql](inventory_db.sql). Spring Boot dan JPA menjalankan layanan bisnis serta REST API opsional.
+Aplikasi desktop inventaris untuk mencatat barang masuk dan keluar, mengelola master barang/supplier, menjalankan stock opname, mengelola resep menu paket, mencatat order kasir, dan melihat laporan. UI dibuat dengan Java Swing; data disimpan di MariaDB memakai skema [inventory_db.sql](inventory_db.sql). Spring Boot dan JPA menjalankan layanan bisnis sebagai aplikasi desktop non-web.
 
 ## Menyiapkan database
 
@@ -18,7 +18,9 @@ Hibernate memvalidasi skema saat aplikasi dimulai. Flyway tidak dijalankan karen
 
 ## Menjalankan aplikasi
 
-Jalankan dari PowerShell:
+Jalankan dari NetBeans dengan membuka project sebagai Maven project, lalu jalankan `com.inventori.fnb.Application`. Pastikan JDK 21 dan MariaDB sudah aktif. Aplikasi langsung membuka jendela login Swing setelah koneksi dan validasi skema database berhasil; tampilan tidak dibuka melalui browser.
+
+Alternatifnya, jalankan dari PowerShell:
 
 ```powershell
 .\run-local.ps1
@@ -33,7 +35,7 @@ mvn -DskipTests package
 java -jar target/Prototype.FNB.jar
 ```
 
-Java 21 atau lebih baru diperlukan. Atur `APP_DESKTOP_ENABLED=false` untuk menjalankan backend tanpa membuka jendela Swing, misalnya pada server tanpa desktop.
+Java 21 atau lebih baru diperlukan. Atur `APP_DESKTOP_ENABLED=false` untuk menjalankan proses tanpa membuka jendela Swing, misalnya pada server tanpa desktop.
 
 ## Alur inventaris
 
@@ -45,10 +47,6 @@ Java 21 atau lebih baru diperlukan. Atur `APP_DESKTOP_ENABLED=false` untuk menja
 
 Stock opname memakai aturan konversi satuan barang yang sama. Stok saat ini dihitung per barang dan batch, tanpa pemisahan gudang/lokasi. Form transaksi menampilkan satuan yang tersimpan pada master barang.
 
-## REST API
-
-API untuk integrasi yang sudah ada tetap tersedia pada `/api/v1` dan `/api` dengan HTTP Basic memakai akun aplikasi. Dokumentasi OpenAPI berada di `http://localhost:8080/swagger-ui.html`. UI operasional utama adalah aplikasi Swing.
-
 ## Docker
 
-`docker compose up --build` menjalankan backend dalam mode tanpa layar dan menghubungkannya ke MariaDB host melalui `host.docker.internal`. Atur `DOCKER_DB_URL` jika alamat database berbeda. Untuk memakai antarmuka Swing, jalankan aplikasi secara lokal dengan `run-local.ps1`.
+`docker compose up --build` menjalankan proses tanpa antarmuka grafis dan menghubungkannya ke MariaDB host melalui `host.docker.internal`. Proses ini tidak membuka website atau port HTTP. Untuk memakai antarmuka Swing, jalankan aplikasi secara lokal dari NetBeans atau `run-local.ps1`.

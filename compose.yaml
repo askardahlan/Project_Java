@@ -7,5 +7,3 @@ services:
       DB_USERNAME: ${DB_USERNAME:-root}
       DB_PASSWORD: ${DB_PASSWORD:-}
       APP_DESKTOP_ENABLED: ${APP_DESKTOP_ENABLED:-false}
-    ports:
-      - "127.0.0.1:8080:8080"
