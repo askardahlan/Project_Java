@@ -406,6 +406,7 @@ final class InventoryFrame extends JFrame {
     private void refreshGoodsIn() {
         refreshItemChoices(goodsInItem);
         goodsInSupplier.removeAllItems();
+        goodsInSupplier.addItem(new SupplierChoice(null, "Tanpa supplier"));
         supplierRepository.findAllByActiveTrueOrderByNameAsc()
                 .forEach(supplier -> goodsInSupplier.addItem(new SupplierChoice(supplier.getId(), supplier.getName())));
         updateUnits(goodsInItem, goodsInUnit);
@@ -420,10 +421,11 @@ final class InventoryFrame extends JFrame {
     private void receiveGoods(JTextField batch, JTextField price, JTextField reference, JTextField documentPath) {
         try {
             ItemChoice item = requiredChoice(goodsInItem, "Pilih barang.");
-            SupplierChoice supplier = requiredChoice(goodsInSupplier, "Pilih supplier.");
+            SupplierChoice supplier = goodsInSupplier.getSelectedItem() instanceof SupplierChoice choice ? choice : null;
             LookupChoice unit = requiredChoice(goodsInUnit, "Satuan tidak tersedia untuk barang ini.");
             BigDecimal entered = parseQuantity(goodsInQuantity.getText(), true);
-            BigDecimal baseQuantity = QuantityUnit.toBaseQuantity(entered, unit.code(), item.baseUnit());
+            BigDecimal baseQuantity = QuantityUnit.toBaseQuantity(entered, unit.code(), item.baseUnit(),
+                    item.conversionUnit(), item.conversionFactor());
             BigDecimal purchasePrice = parseMoney(price.getText());
             LocalDate expiry = parseOptionalDate(goodsInDate.getText());
             if (batch.getText().isBlank()) throw new IllegalArgumentException("Nomor batch wajib diisi.");
@@ -432,7 +434,7 @@ final class InventoryFrame extends JFrame {
             if (item.perishable() && expiry == null) throw new IllegalArgumentException("Tanggal kedaluwarsa wajib untuk barang perishable.");
             if (documentPath.getText().length() > 255) throw new IllegalArgumentException("Lokasi referensi dokumen maksimal 255 karakter.");
             String batchNumber = batch.getText().trim();
-            inventory.receive(item.sku(), supplier.id(), batchNumber, baseQuantity, purchasePrice,
+            inventory.receive(item.sku(), supplier == null ? null : supplier.id(), batchNumber, baseQuantity, purchasePrice,
                     expiry, reference.getText().trim(), blankToNull(documentPath.getText()));
             goodsInQuantity.setText(""); batch.setText(""); price.setText("0"); goodsInDate.setText("");
             reference.setText(""); documentPath.setText("");
@@ -481,7 +483,8 @@ final class InventoryFrame extends JFrame {
             ItemChoice item = requiredChoice(goodsOutItem, "Pilih barang.");
             LookupChoice unit = requiredChoice(goodsOutUnit, "Satuan tidak tersedia untuk barang ini.");
             requireLength(reference.getText().trim(), 200, "Referensi barang keluar");
-            BigDecimal amount = QuantityUnit.toBaseQuantity(parseQuantity(goodsOutQuantity.getText(), true), unit.code(), item.baseUnit());
+            BigDecimal amount = QuantityUnit.toBaseQuantity(parseQuantity(goodsOutQuantity.getText(), true), unit.code(),
+                    item.baseUnit(), item.conversionUnit(), item.conversionFactor());
             inventory.issueManual(item.sku(), amount, reference.getText().trim(), String.valueOf(reason.getSelectedItem()));
             goodsOutQuantity.setText(""); reference.setText("");
             refreshGoodsOut(); refreshDashboard();
@@ -537,7 +540,8 @@ final class InventoryFrame extends JFrame {
             ItemChoice item = requiredChoice(opnameItem, "Pilih barang.");
             LookupChoice unit = requiredChoice(opnameUnit, "Satuan tidak tersedia untuk barang ini.");
             requireLength(reference.getText().trim(), 200, "Referensi stock opname");
-            BigDecimal physical = QuantityUnit.toBaseQuantityAllowZero(parseQuantity(opnameQuantity.getText(), false), unit.code(), item.baseUnit());
+            BigDecimal physical = QuantityUnit.toBaseQuantityAllowZero(parseQuantity(opnameQuantity.getText(), false),
+                    unit.code(), item.baseUnit(), item.conversionUnit(), item.conversionFactor());
             stockOpnames.submit(item.sku(), physical, String.valueOf(reason.getSelectedItem()),
                     blankToNull(reference.getText()), user.getUsername());
             opnameQuantity.setText(""); reference.setText(""); refreshOpnames();
@@ -885,7 +889,9 @@ final class InventoryFrame extends JFrame {
 
     private void addComponentRow(JPanel container, List<ComponentRow> rows, String selectedSku, String quantity) {
         JComboBox<ItemChoice> item = new JComboBox<>();
-        itemRepository.findAllByActiveTrueOrderByNameAsc().forEach(i -> item.addItem(new ItemChoice(i.getSku(), i.getName(), i.getBaseUnit(), i.isPerishable(), i.getCurrentStock())));
+        itemRepository.findAllByActiveTrueOrderByNameAsc().forEach(i -> item.addItem(new ItemChoice(
+                i.getSku(), i.getName(), i.getBaseUnit(), i.getConversionUnit(), i.getConversionFactor(),
+                i.isPerishable(), i.getCurrentStock())));
         if (selectedSku != null) for (int index = 0; index < item.getItemCount(); index++) {
             if (item.getItemAt(index).sku().equals(selectedSku)) item.setSelectedIndex(index);
         }
@@ -967,7 +973,8 @@ final class InventoryFrame extends JFrame {
         String previous = combo.getSelectedItem() instanceof ItemChoice choice ? choice.sku() : null;
         combo.removeAllItems();
         itemRepository.findAllByActiveTrueOrderByNameAsc().forEach(item -> combo.addItem(new ItemChoice(item.getSku(),
-                item.getName(), item.getBaseUnit(), item.isPerishable(), item.getCurrentStock())));
+                item.getName(), item.getBaseUnit(), item.getConversionUnit(), item.getConversionFactor(),
+                item.isPerishable(), item.getCurrentStock())));
         if (previous != null) for (int index = 0; index < combo.getItemCount(); index++) {
             if (combo.getItemAt(index).sku().equals(previous)) combo.setSelectedIndex(index);
         }
@@ -983,15 +990,15 @@ final class InventoryFrame extends JFrame {
         if (itemCombo == null || itemCombo.getSelectedItem() == null) return;
         ItemChoice item = (ItemChoice) itemCombo.getSelectedItem();
         String base = QuantityUnit.canonicalBaseUnit(item.baseUnit());
-        String required = switch (base) {
-            case "KG" -> "G";
-            case "Liter" -> "ML";
-            default -> base;
-        };
-        List<LookupChoice> choices = Arrays.stream(lookupChoices("units"))
-                .filter(choice -> QuantityUnit.canonicalBaseUnit(choice.code()).equals(required)).toList();
-        if (choices.isEmpty()) choices = List.of(new LookupChoice(required, required));
-        choices.forEach(unitCombo::addItem);
+        String baseName = Arrays.stream(lookupChoices("units"))
+                .filter(choice -> QuantityUnit.canonicalBaseUnit(choice.code()).equals(base))
+                .map(LookupChoice::name).findFirst().orElse(base);
+        unitCombo.addItem(new LookupChoice(item.baseUnit(), "Stok = " + baseName));
+        if (!sameUnit(item.baseUnit(), item.conversionUnit())) {
+            unitCombo.addItem(new LookupChoice(item.conversionUnit(), "Konversi = "
+                    + quantity(item.conversionFactor()) + " " + item.baseUnit()));
+        }
+        unitCombo.setToolTipText("Konversi mengikuti satuan beli dan faktor konversi pada master barang.");
     }
 
     private LookupChoice[] canonicalUnitChoices() {
@@ -1000,6 +1007,11 @@ final class InventoryFrame extends JFrame {
             choices.putIfAbsent(QuantityUnit.canonicalBaseUnit(unit.code()), unit);
         }
         return choices.values().toArray(LookupChoice[]::new);
+    }
+
+    private static boolean sameUnit(String first, String second) {
+        return first != null && second != null
+                && QuantityUnit.canonicalBaseUnit(first).equalsIgnoreCase(QuantityUnit.canonicalBaseUnit(second));
     }
 
     private LookupChoice[] lookupChoices(String table) {
@@ -1250,7 +1262,8 @@ final class InventoryFrame extends JFrame {
         @Override public String toString() { return name + " (" + code + ")"; }
     }
 
-    private record ItemChoice(String sku, String name, String baseUnit, boolean perishable, BigDecimal currentStock) {
+    private record ItemChoice(String sku, String name, String baseUnit, String conversionUnit,
+                              BigDecimal conversionFactor, boolean perishable, BigDecimal currentStock) {
         @Override public String toString() { return sku + " — " + name + " (" + quantity(currentStock) + " " + baseUnit + ")"; }
     }
 

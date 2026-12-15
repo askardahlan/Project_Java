@@ -8,6 +8,8 @@ Sistem ini adalah aplikasi desktop untuk membantu operasional inventaris F&B. Pe
 
 Database aktif bernama `inventory_db` dan struktur tabel mengikuti berkas [inventory_db.sql](../inventory_db.sql). Aplikasi tidak membuat ulang skema melalui migrasi lama. Spring Boot dan Spring Data JPA menyediakan layanan transaksi dan koneksi MariaDB di balik UI Swing.
 
+`inventory_db.sql` adalah skrip inisialisasi, bukan migrasi baris data dari database lama: skrip membuat ulang tabel dan hanya mengisi kategori serta satuan. Data operasional lama perlu dicadangkan dan dipetakan secara terpisah sebelum database target diinisialisasi.
+
 ## 2. Ruang lingkup aplikasi
 
 - Master barang dengan SKU, kategori, satuan dasar, satuan konversi, faktor konversi, stok minimum, status perishable, gambar opsional, dan status aktif.
@@ -56,17 +58,17 @@ UI menyembunyikan menu dan aksi yang tidak sesuai role. API tetap menerapkan oto
 
 ### 5.1 Barang masuk
 
-1. Pengguna memilih barang aktif dari `items.sku` dan supplier aktif dari `suppliers.id`.
-2. Form memuat nomor batch, jumlah, satuan input yang kompatibel, harga beli, tanggal kedaluwarsa, catatan, dan referensi dokumen opsional.
+1. Pengguna memilih barang aktif dari `items.sku`; supplier aktif dari `suppliers.id` dapat dipilih atau dibiarkan kosong sesuai kolom nullable `item_batches.supplier_id`.
+2. Form memuat nomor batch, jumlah, satuan dasar atau satuan konversi milik barang, harga beli, tanggal kedaluwarsa, catatan, dan referensi dokumen opsional. Pilihan barang dan supplier dibaca dari data aktif di database.
 3. Barang perishable wajib mempunyai tanggal kedaluwarsa.
 4. Jumlah dikonversi ke `items.base_unit`; penerimaan membuat baris `item_batches` dan `stock_movements` bertipe `IN`, lalu memperbarui `items.current_stock`.
 
 | Input Swing | Kolom penyimpanan |
 |---|---|
 | Barang | `items.sku` / `item_batches.item_sku` |
-| Supplier | `item_batches.supplier_id` |
+| Supplier (opsional) | `item_batches.supplier_id` |
 | Nomor batch | `item_batches.batch_number` |
-| Jumlah masuk | `item_batches.initial_qty`, `remaining_qty`, `stock_movements.quantity` |
+| Jumlah dan satuan | `items.base_unit`, `items.conversion_unit`, `items.conversion_factor`; hasil konversi disimpan ke `item_batches.initial_qty`, `remaining_qty`, `stock_movements.quantity` |
 | Harga beli | `item_batches.purchase_price` |
 | Tanggal kedaluwarsa | `item_batches.expired_date` |
 | Catatan/reference | `stock_movements.reference_note` |
@@ -74,22 +76,16 @@ UI menyembunyikan menu dan aksi yang tidak sesuai role. API tetap menerapkan oto
 
 ### 5.2 Barang keluar
 
-1. Pengguna memilih barang aktif dan satuan input yang sesuai dengan satuan dasar barang.
+1. Pengguna memilih barang aktif; daftar satuan mengikuti `items.base_unit`, `items.conversion_unit`, dan `items.conversion_factor` pada barang tersebut.
 2. Form meminta jumlah, alasan, dan referensi/pemakaian.
 3. Sistem memeriksa saldo batch, mengalokasikan kuantitas dengan tanggal kedaluwarsa paling dekat terlebih dahulu, memperbarui `item_batches.remaining_qty` serta `items.current_stock`, lalu membuat mutasi bertipe `OUT_MANUAL` dengan kuantitas negatif.
 4. Jika stok kurang atau validasi gagal, transaksi dibatalkan tanpa pengurangan sebagian.
 
 ### 5.3 Satuan input
 
-Nilai pilihan satuan berasal dari tabel `units`. Untuk konversi yang didukung aplikasi:
+Satuan dasar dipilih dari tabel `units`. Satuan transaksi ditampilkan dari data barang aktif: satuan dasar memakai faktor 1, sedangkan satuan konversi memakai `items.conversion_factor` sebagai jumlah satuan dasar per satu satuan konversi. Contoh: jika satuan dasar `KG`, satuan konversi `karung`, dan faktor `25`, maka `2 karung` disimpan sebagai `50 KG`.
 
-| Satuan dasar barang | Satuan transaksi |
-|---|---|
-| `KG` | `G` |
-| `Liter` | `ML` |
-| `G`, `ML`, `Pcs`, `Porsi` | Satuan yang sama |
-
-Kuantitas disimpan maksimal tiga angka desimal. Faktor `conversion_factor` dan nama `conversion_unit` disimpan sebagai informasi satuan beli/kemasan barang; konversi transaksi masuk/keluar menggunakan aturan satuan di atas.
+Aturan yang sama berlaku untuk jumlah barang masuk, barang keluar, dan jumlah fisik stock opname. Kuantitas yang dikirim ke layanan selalu dikonversi ke `items.base_unit` dan disimpan maksimal tiga angka desimal. Nama satuan konversi bebas sesuai kolom `items.conversion_unit`; satuan ini tidak mempunyai foreign key ke tabel `units`.
 
 ### 5.4 Stock opname
 
@@ -104,8 +100,8 @@ Nama menu disimpan di `menu_packages`; komposisi barang per porsi di `package_co
 | Tabel/view | Fungsi di aplikasi |
 |---|---|
 | `categories` | Pilihan kategori barang; kodenya menjadi nilai `items.category` |
-| `units` | Pilihan satuan dasar dan satuan transaksi |
-| `items` | Identitas barang, kategori, unit, saldo agregat, minimum, perishable, aktif |
+| `units` | Pilihan satuan dasar barang |
+| `items` | Identitas barang, kategori, satuan dasar dan konversi, faktor konversi, saldo agregat, minimum, perishable, aktif |
 | `suppliers` | Master supplier dan lead time |
 | `item_batches` | Batch penerimaan, saldo batch, harga, kedaluwarsa, supplier, referensi dokumen |
 | `stock_movements` | Riwayat IN, OUT manual/order, dan adjustment; quantity keluar bernilai negatif |
@@ -121,7 +117,7 @@ Kunci barang adalah `items.sku`. Relasi batch, pergerakan, komponen resep, opnam
 ## 7. Aturan validasi
 
 - SKU unik dan maksimal 40 karakter; nama barang unik dan maksimal 80 karakter.
-- Kategori dan satuan harus berasal dari lookup database.
+- Kategori dan satuan dasar harus berasal dari lookup database; satuan konversi disimpan per barang.
 - `conversion_factor` harus positif; stok minimum dan kuantitas stok tidak boleh negatif.
 - Jumlah masuk/keluar harus positif, dan maksimal memiliki tiga angka desimal setelah konversi.
 - Batch perishable memerlukan tanggal kedaluwarsa.

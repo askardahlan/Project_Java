@@ -10,6 +10,7 @@
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
 SET time_zone = "+00:00";
+SET FOREIGN_KEY_CHECKS = 0;
 
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
@@ -51,7 +52,9 @@ CREATE TABLE `alert_notifications` (
 DROP TABLE IF EXISTS `categories`;
 CREATE TABLE `categories` (
   `code` varchar(30) NOT NULL,
-  `name` varchar(80) NOT NULL
+  `name` varchar(80) NOT NULL,
+  PRIMARY KEY (`code`),
+  UNIQUE KEY `uq_categories_name` (`name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT INTO `categories` (`code`, `name`) VALUES
@@ -153,9 +156,11 @@ CREATE TABLE `package_components` (
 
 DROP TABLE IF EXISTS `roles`;
 CREATE TABLE `roles` (
-  `id` bigint(20) NOT NULL,
+  `id` bigint(20) SIGNED NOT NULL AUTO_INCREMENT,
   `role_name` varchar(40) NOT NULL,
-  `description` varchar(160) DEFAULT NULL
+  `description` varchar(160) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_roles_name` (`role_name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -167,7 +172,7 @@ CREATE TABLE `roles` (
 DROP TABLE IF EXISTS `stock_movements`;
 CREATE TABLE `stock_movements` (
   `id` bigint(20) NOT NULL,
-  `item_sku` varchar(40) DEFAULT NULL,
+  `item_sku` varchar(40) NOT NULL,
   `batch_id` bigint(20) DEFAULT NULL,
   `type` varchar(30) NOT NULL,
   `quantity` decimal(14,3) NOT NULL,
@@ -243,10 +248,12 @@ INSERT INTO `units` (`code`, `name`) VALUES
 
 DROP TABLE IF EXISTS `users`;
 CREATE TABLE `users` (
-  `id` bigint(20) NOT NULL,
+  `id` bigint(20) SIGNED NOT NULL AUTO_INCREMENT,
   `username` varchar(80) NOT NULL,
   `password_hash` varchar(100) NOT NULL,
-  `enabled` tinyint(1) NOT NULL DEFAULT 1
+  `enabled` tinyint(1) NOT NULL DEFAULT 1,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_users_username` (`username`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -257,8 +264,12 @@ CREATE TABLE `users` (
 
 DROP TABLE IF EXISTS `user_roles`;
 CREATE TABLE `user_roles` (
-  `user_id` bigint(20) NOT NULL,
-  `role_id` bigint(20) NOT NULL
+  `user_id` bigint(20) SIGNED NOT NULL,
+  `role_id` bigint(20) SIGNED NOT NULL,
+  PRIMARY KEY (`user_id`,`role_id`),
+  KEY `idx_user_roles_role` (`role_id`),
+  CONSTRAINT `fk_user_role_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_user_role_role` FOREIGN KEY (`role_id`) REFERENCES `roles` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -291,21 +302,13 @@ ALTER TABLE `alert_notifications`
   ADD KEY `fk_alert_sku` (`item_sku`);
 
 --
--- Indexes for table `categories`
---
-ALTER TABLE `categories`
-  ADD PRIMARY KEY (`code`),
-  ADD UNIQUE KEY `name` (`name`);
-
---
 -- Indexes for table `items`
 --
 ALTER TABLE `items`
-  ADD UNIQUE KEY `sku` (`sku`),
+  ADD PRIMARY KEY (`sku`),
   ADD UNIQUE KEY `uq_items_name` (`name`),
   ADD KEY `fk_items_category` (`category`),
-  ADD KEY `fk_items_base_unit` (`base_unit`),
-  ADD KEY `idx_items_sku` (`sku`);
+  ADD KEY `fk_items_base_unit` (`base_unit`);
 
 --
 -- Indexes for table `item_batches`
@@ -314,7 +317,7 @@ ALTER TABLE `item_batches`
   ADD PRIMARY KEY (`id`),
   ADD KEY `idx_item_batches_expired_date` (`expired_date`),
   ADD KEY `fk_item_batch_supplier` (`supplier_id`),
-  ADD KEY `fk_item_batch_sku` (`item_sku`);
+  ADD KEY `fk_item_batches_sku` (`item_sku`);
 
 --
 -- Indexes for table `menu_packages`
@@ -332,20 +335,13 @@ ALTER TABLE `package_components`
   ADD KEY `fk_package_components_sku` (`item_sku`);
 
 --
--- Indexes for table `roles`
---
-ALTER TABLE `roles`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `role_name` (`role_name`);
-
---
 -- Indexes for table `stock_movements`
 --
 ALTER TABLE `stock_movements`
   ADD PRIMARY KEY (`id`),
   ADD KEY `idx_stock_movements_ingredient_created` (`created_at`),
   ADD KEY `idx_stock_movements_batch_created` (`batch_id`,`created_at`),
-  ADD KEY `fk_stock_movement_sku` (`item_sku`);
+  ADD KEY `fk_stock_movements_sku` (`item_sku`);
 
 --
 -- Indexes for table `stock_opnames`
@@ -367,20 +363,6 @@ ALTER TABLE `suppliers`
 --
 ALTER TABLE `units`
   ADD PRIMARY KEY (`code`);
-
---
--- Indexes for table `users`
---
-ALTER TABLE `users`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `username` (`username`);
-
---
--- Indexes for table `user_roles`
---
-ALTER TABLE `user_roles`
-  ADD PRIMARY KEY (`user_id`,`role_id`),
-  ADD KEY `fk_user_role_role` (`role_id`);
 
 --
 -- AUTO_INCREMENT for dumped tables
@@ -449,7 +431,6 @@ ALTER TABLE `users`
 --
 ALTER TABLE `alert_notifications`
   ADD CONSTRAINT `fk_alert_batch` FOREIGN KEY (`batch_id`) REFERENCES `item_batches` (`id`),
-  ADD CONSTRAINT `fk_alert_notifications_sku` FOREIGN KEY (`item_sku`) REFERENCES `items` (`sku`) ON DELETE CASCADE ON UPDATE CASCADE,
   ADD CONSTRAINT `fk_alert_sku` FOREIGN KEY (`item_sku`) REFERENCES `items` (`sku`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 --
@@ -463,7 +444,6 @@ ALTER TABLE `items`
 -- Constraints for table `item_batches`
 --
 ALTER TABLE `item_batches`
-  ADD CONSTRAINT `fk_item_batch_sku` FOREIGN KEY (`item_sku`) REFERENCES `items` (`sku`) ON UPDATE CASCADE,
   ADD CONSTRAINT `fk_item_batch_supplier` FOREIGN KEY (`supplier_id`) REFERENCES `suppliers` (`id`),
   ADD CONSTRAINT `fk_item_batches_sku` FOREIGN KEY (`item_sku`) REFERENCES `items` (`sku`) ON UPDATE CASCADE;
 
@@ -479,7 +459,6 @@ ALTER TABLE `package_components`
 --
 ALTER TABLE `stock_movements`
   ADD CONSTRAINT `fk_stock_movement_batch` FOREIGN KEY (`batch_id`) REFERENCES `item_batches` (`id`),
-  ADD CONSTRAINT `fk_stock_movement_sku` FOREIGN KEY (`item_sku`) REFERENCES `items` (`sku`) ON UPDATE CASCADE,
   ADD CONSTRAINT `fk_stock_movements_sku` FOREIGN KEY (`item_sku`) REFERENCES `items` (`sku`) ON UPDATE CASCADE;
 
 --
@@ -488,12 +467,7 @@ ALTER TABLE `stock_movements`
 ALTER TABLE `stock_opnames`
   ADD CONSTRAINT `fk_stock_opnames_sku` FOREIGN KEY (`item_sku`) REFERENCES `items` (`sku`) ON UPDATE CASCADE;
 
---
--- Constraints for table `user_roles`
---
-ALTER TABLE `user_roles`
-  ADD CONSTRAINT `fk_user_role_role` FOREIGN KEY (`role_id`) REFERENCES `roles` (`id`),
-  ADD CONSTRAINT `fk_user_role_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
+SET FOREIGN_KEY_CHECKS = 1;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

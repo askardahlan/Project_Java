@@ -11,7 +11,7 @@ Aplikasi desktop inventaris untuk mencatat barang masuk dan keluar, mengelola ma
    mysql -u root -p < inventory_db.sql
    ```
 
-   Berkas SQL membuat database `inventory_db` beserta tabel, kategori, dan satuan dasar. Data barang dan supplier tidak dibuat otomatis; isi lewat aplikasi atau tambahkan data sendiri.
+   Berkas SQL membuat database `inventory_db` beserta tabel, kategori, dan satuan dasar. Ini skrip inisialisasi yang menghapus lalu membuat ulang tabelnya; cadangkan database lama sebelum mengimpor. Skrip ini tidak menyalin transaksi/master lama dan tidak mengisi barang atau supplier. Tambahkan master barang dan supplier lewat aplikasi setelah database siap.
 3. Pengaturan bawaan memakai `localhost:3306`, user `root`, dan password kosong. Jika berbeda, atur `DB_URL`, `DB_USERNAME`, dan `DB_PASSWORD` di `.env` atau environment.
 
 Hibernate memvalidasi skema saat aplikasi dimulai. Flyway tidak dijalankan karena `inventory_db.sql` menjadi sumber skema aktif dan folder migrasi lama ditujukan untuk database sebelumnya.
@@ -37,13 +37,13 @@ Java 21 atau lebih baru diperlukan. Atur `APP_DESKTOP_ENABLED=false` untuk menja
 
 ## Alur inventaris
 
-- **Barang masuk** memilih barang dan supplier yang tersimpan, lalu mengisi batch, kuantitas, satuan, harga beli, tanggal kedaluwarsa, catatan, serta lokasi dokumen opsional. Sistem membuat `item_batches` dan mutasi `IN`.
-- **Barang keluar** memilih barang dari daftar aktif, kuantitas dalam satuan yang kompatibel dengan satuan dasar, alasan dan referensi. Sistem mengurangi stok batch mengikuti FEFO dan menulis mutasi `OUT_MANUAL`.
+- **Barang masuk** memilih barang, dengan supplier opsional, lalu mengisi batch, kuantitas, satuan dasar atau satuan konversi barang, harga beli, tanggal kedaluwarsa, catatan, serta lokasi dokumen opsional. Konversi mengikuti `conversion_factor` barang sebelum sistem membuat `item_batches` dan mutasi `IN`.
+- **Barang keluar** memilih barang dari daftar aktif. Pilihan satuan dan faktor konversinya mengikuti master barang; sistem mengurangi stok batch mengikuti FEFO dan menulis mutasi `OUT_MANUAL`.
 - **Stock opname** mencatat jumlah fisik dan alasan. Persetujuan mengubah stok lewat adjustment dan mencatat hasil di `stock_opnames`.
 - **Menu paket/kasir** menyimpan bahan resep di `package_components`. Pemrosesan order memakai stok bahan secara atomik.
 - **Laporan** menyediakan barang masuk, pemakaian, batch kedaluwarsa, serta ekspor CSV/PDF.
 
-Stok saat ini dihitung per barang dan batch, tanpa pemisahan gudang/lokasi. Gunakan jumlah dan satuan yang tercantum pada pilihan barang di form.
+Stock opname memakai aturan konversi satuan barang yang sama. Stok saat ini dihitung per barang dan batch, tanpa pemisahan gudang/lokasi. Form transaksi menampilkan satuan yang tersimpan pada master barang.
 
 ## REST API
 
