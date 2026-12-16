@@ -24,12 +24,24 @@ public class StockMovement {
     private String reference;
     @Column(name = "reason", length = 40)
     private String reason;
+    @Column(name = "nomor_struk", length = 80)
+    private String nomorStruk;
+    @Column(name = "no_meja", length = 40)
+    private String noMeja;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "cashier_transaction_id")
+    private CashierTransaction cashierTransaction;
     @Column(nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
 
     protected StockMovement() {}
     public StockMovement(Item item, ItemBatch batch, Type type, BigDecimal quantity, String reference, String reason) {
         this.item = item; this.batch = batch; this.type = type; this.quantity = quantity; this.reference = reference; this.reason = reason;
+    }
+    public StockMovement(Item item, ItemBatch batch, Type type, BigDecimal quantity, String reference, String reason,
+                         String nomorStruk, String noMeja) {
+        this(item, batch, type, quantity, reference, reason);
+        this.nomorStruk = nomorStruk; this.noMeja = noMeja;
     }
     public Long getId() { return id; }
     public Item getItem() { return item; }
@@ -38,5 +50,11 @@ public class StockMovement {
     public BigDecimal getQuantity() { return quantity; }
     public String getReference() { return reference; }
     public String getReason() { return reason; }
+    public String getNomorStruk() { return nomorStruk; }
+    public String getNoMeja() { return noMeja; }
+    public CashierTransaction getCashierTransaction() { return cashierTransaction; }
+    public void setCashierTransaction(CashierTransaction cashierTransaction) { this.cashierTransaction = cashierTransaction; }
+    public void setNomorStruk(String nomorStruk) { this.nomorStruk = nomorStruk; }
+    public void setNoMeja(String noMeja) { this.noMeja = noMeja; }
     public Instant getCreatedAt() { return createdAt; }
 }

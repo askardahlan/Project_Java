@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 @Service
 public class MasterDataService {
@@ -108,6 +109,7 @@ public class MasterDataService {
         requireLength(name.trim(), 80, "Nama supplier");
         requireLength(contactName, 100, "Nama kontak");
         requireLength(phone, 40, "Telepon");
+        email = requireGmailEmail(email);
         requireLength(email, 160, "Email");
         if (leadTimeDays < 0) throw new IllegalArgumentException("Lead time tidak boleh negatif");
         return suppliers.save(new Supplier(name.trim(), contactName, phone, email, leadTimeDays));
@@ -123,6 +125,7 @@ public class MasterDataService {
         requireLength(name.trim(), 80, "Nama supplier");
         requireLength(contact, 100, "Nama kontak");
         requireLength(phone, 40, "Telepon");
+        email = requireGmailEmail(email);
         requireLength(email, 160, "Email");
         supplier.update(name.trim(), contact, phone, email, leadTimeDays);
         return supplier;
@@ -146,5 +149,14 @@ public class MasterDataService {
 
     private void requireLength(String value, int limit, String label) {
         if (value != null && value.length() > limit) throw new IllegalArgumentException(label + " maksimal " + limit + " karakter.");
+    }
+
+    private String requireGmailEmail(String email) {
+        String value = email == null ? "" : email.trim();
+        if (value.isEmpty()) throw new IllegalArgumentException("Email supplier wajib diisi.");
+        if (!Pattern.matches("(?i)^[A-Z0-9._%+-]+@gmail\\.com$", value)) {
+            throw new IllegalArgumentException("Email harus berupa alamat Gmail yang valid dan berakhiran @gmail.com.");
+        }
+        return value;
     }
 }

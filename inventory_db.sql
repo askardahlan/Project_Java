@@ -163,7 +163,8 @@ CREATE TABLE `items` (
   `min_stock` decimal(14,3) NOT NULL DEFAULT 0.000 CHECK (`min_stock` >= 0),
   `is_perishable` tinyint(1) NOT NULL DEFAULT 0,
   `active` tinyint(1) NOT NULL DEFAULT 1,
-  `image_path` varchar(255) DEFAULT NULL
+  `image_path` varchar(255) DEFAULT NULL,
+  `default_expired_date` date DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
@@ -357,6 +358,20 @@ INSERT INTO `roles` (`id`, `role_name`, `description`) VALUES
 --
 
 DROP TABLE IF EXISTS `stock_movements`;
+DROP TABLE IF EXISTS `cashier_transactions`;
+CREATE TABLE `cashier_transactions` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `menu_paket_id` bigint(20) NOT NULL,
+  `menu_name` varchar(100) NOT NULL,
+  `nomor_struk` varchar(80) NOT NULL,
+  `no_meja` varchar(40) NOT NULL,
+  `portions` decimal(14,3) NOT NULL,
+  `created_at` timestamp(6) NOT NULL DEFAULT current_timestamp(6),
+  PRIMARY KEY (`id`),
+  KEY `idx_cashier_transactions_created` (`created_at`),
+  CONSTRAINT `fk_cashier_transaction_menu` FOREIGN KEY (`menu_paket_id`) REFERENCES `menu_packages` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE `stock_movements` (
   `id` bigint(20) NOT NULL,
   `item_sku` varchar(40) DEFAULT NULL,
@@ -365,6 +380,9 @@ CREATE TABLE `stock_movements` (
   `quantity` decimal(14,3) NOT NULL,
   `reference_note` varchar(200) DEFAULT NULL,
   `reason` varchar(40) DEFAULT NULL,
+  `nomor_struk` varchar(80) DEFAULT NULL,
+  `no_meja` varchar(40) DEFAULT NULL,
+  `cashier_transaction_id` bigint(20) DEFAULT NULL,
   `created_at` timestamp(6) NOT NULL DEFAULT current_timestamp(6)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -524,7 +542,7 @@ INSERT INTO `user_roles` (`user_id`, `role_id`) VALUES
 DROP TABLE IF EXISTS `inventory_logs`;
 
 DROP VIEW IF EXISTS `inventory_logs`;
-CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`localhost` SQL SECURITY DEFINER VIEW `inventory_logs`  AS SELECT `stock_movements`.`id` AS `id`, `stock_movements`.`item_sku` AS `item_sku`, `stock_movements`.`batch_id` AS `batch_id`, `stock_movements`.`type` AS `type`, `stock_movements`.`quantity` AS `quantity`, `stock_movements`.`reference_note` AS `reference_note`, `stock_movements`.`reason` AS `reason`, `stock_movements`.`created_at` AS `created_at` FROM `stock_movements` ;
+CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`localhost` SQL SECURITY DEFINER VIEW `inventory_logs`  AS SELECT `stock_movements`.`id` AS `id`, `stock_movements`.`item_sku` AS `item_sku`, `stock_movements`.`batch_id` AS `batch_id`, `stock_movements`.`type` AS `type`, `stock_movements`.`quantity` AS `quantity`, `stock_movements`.`reference_note` AS `reference_note`, `stock_movements`.`reason` AS `reason`, `stock_movements`.`nomor_struk` AS `nomor_struk`, `stock_movements`.`no_meja` AS `no_meja`, `stock_movements`.`cashier_transaction_id` AS `cashier_transaction_id`, `stock_movements`.`created_at` AS `created_at` FROM `stock_movements` ;
 
 --
 -- Indexes for dumped tables
@@ -672,6 +690,9 @@ ALTER TABLE `roles`
 ALTER TABLE `stock_movements`
   MODIFY `id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=20;
 
+ALTER TABLE `cashier_transactions`
+  MODIFY `id` bigint(20) NOT NULL AUTO_INCREMENT;
+
 --
 -- AUTO_INCREMENT for table `stock_opnames`
 --
@@ -730,7 +751,8 @@ ALTER TABLE `package_components`
 ALTER TABLE `stock_movements`
   ADD CONSTRAINT `fk_stock_movement_batch` FOREIGN KEY (`batch_id`) REFERENCES `item_batches` (`id`),
   ADD CONSTRAINT `fk_stock_movement_sku` FOREIGN KEY (`item_sku`) REFERENCES `items` (`sku`) ON UPDATE CASCADE,
-  ADD CONSTRAINT `fk_stock_movements_sku` FOREIGN KEY (`item_sku`) REFERENCES `items` (`sku`) ON UPDATE CASCADE;
+  ADD CONSTRAINT `fk_stock_movements_sku` FOREIGN KEY (`item_sku`) REFERENCES `items` (`sku`) ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_stock_movement_cashier_transaction` FOREIGN KEY (`cashier_transaction_id`) REFERENCES `cashier_transactions` (`id`);
 
 --
 -- Constraints for table `stock_opnames`

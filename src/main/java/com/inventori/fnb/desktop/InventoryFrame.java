@@ -7,13 +7,17 @@ import com.inventori.fnb.service.*;
 import com.formdev.flatlaf.FlatClientProperties;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
+import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.file.Files;
@@ -22,6 +26,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.List;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 final class InventoryFrame extends JFrame {
@@ -37,17 +42,19 @@ final class InventoryFrame extends JFrame {
     private final MasterDataService masterData;
     private final StockOpnameService stockOpnames;
     private final MenuPackageService menuPackages;
-    private final PackageOrderService packageOrders;
     private final ReportExportService reports;
     private final UserRepository users;
     private final RoleRepository roles;
     private final UserAdministrationService userAdministration;
     private final ConfigurableApplicationContext context;
     private final JdbcTemplate jdbc;
+    private final Runnable onLogout;
+    private boolean logoutRequested;
     private final ItemRepository itemRepository;
     private final SupplierRepository supplierRepository;
     private final ItemBatchRepository batchRepository;
     private final StockMovementRepository movementRepository;
+    private final CashierTransactionRepository cashierTransactionRepository;
     private final StockOpnameRepository opnameRepository;
     private final MenuPackageRepository packageRepository;
     private final AlertNotificationRepository alertRepository;
@@ -68,7 +75,6 @@ final class InventoryFrame extends JFrame {
     private JPanel goodsOutPage;
     private JPanel opnamePage;
     private JPanel packagesPage;
-    private JPanel cashierPage;
     private JPanel reportsPage;
     private JPanel usersPage;
     private JPanel dashboardStatCards;
@@ -78,13 +84,10 @@ final class InventoryFrame extends JFrame {
     private String dashboardAlertFilter = "Semua";
     private final List<JLabel> statValues = new ArrayList<>();
     private JComboBox<ItemChoice> goodsInItem;
-    private JComboBox<ItemChoice> goodsOutItem;
+    private JComboBox<MenuPackageChoice> goodsOutMenu;
     private JComboBox<ItemChoice> opnameItem;
     private JComboBox<SupplierChoice> goodsInSupplier;
-    private JComboBox<PackageChoice> cashierPackage;
-    private JComboBox<PackageChoice> packagePicker;
     private JComboBox<LookupChoice> goodsInUnit;
-    private JComboBox<LookupChoice> goodsOutUnit;
     private JComboBox<LookupChoice> opnameUnit;
     private JComboBox<LookupChoice> baseUnit;
     private JComboBox<LookupChoice> itemCategory;
@@ -108,9 +111,9 @@ final class InventoryFrame extends JFrame {
 
     InventoryFrame(User user, InventoryService inventory, MasterDataService masterData,
                    StockOpnameService stockOpnames, MenuPackageService menuPackages,
-                   PackageOrderService packageOrders, ReportExportService reports,
+                   ReportExportService reports,
                    UserRepository users, RoleRepository roles, UserAdministrationService userAdministration,
-                   ConfigurableApplicationContext context, JdbcTemplate jdbc) {
+                   ConfigurableApplicationContext context, JdbcTemplate jdbc, Runnable onLogout) {
         super("Inventori F&B");
         this.user = user;
         this.authorities = user.getAuthorities().stream().map(a -> a.getAuthority()).collect(Collectors.toUnmodifiableSet());
@@ -118,17 +121,18 @@ final class InventoryFrame extends JFrame {
         this.masterData = masterData;
         this.stockOpnames = stockOpnames;
         this.menuPackages = menuPackages;
-        this.packageOrders = packageOrders;
         this.reports = reports;
         this.users = users;
         this.roles = roles;
         this.userAdministration = userAdministration;
         this.context = context;
         this.jdbc = jdbc;
+        this.onLogout = onLogout;
         this.itemRepository = context.getBean(ItemRepository.class);
         this.supplierRepository = context.getBean(SupplierRepository.class);
         this.batchRepository = context.getBean(ItemBatchRepository.class);
         this.movementRepository = context.getBean(StockMovementRepository.class);
+        this.cashierTransactionRepository = context.getBean(CashierTransactionRepository.class);
         this.opnameRepository = context.getBean(StockOpnameRepository.class);
         this.packageRepository = context.getBean(MenuPackageRepository.class);
         this.alertRepository = context.getBean(AlertNotificationRepository.class);
@@ -141,7 +145,9 @@ final class InventoryFrame extends JFrame {
         add(buildSidebar(), BorderLayout.WEST);
         add(buildWorkspace(), BorderLayout.CENTER);
         addWindowListener(new WindowAdapter() {
-            @Override public void windowClosed(WindowEvent event) { context.close(); }
+            @Override public void windowClosed(WindowEvent event) {
+                if (!logoutRequested) context.close();
+            }
         });
         navigate("dashboard");
     }
@@ -157,17 +163,18 @@ final class InventoryFrame extends JFrame {
                 nav("items", "Barang", roles("ROLE_SUPER_ADMIN", "ROLE_OPERATIONAL_MANAGER", "ROLE_HEAD_WAREHOUSE", "ROLE_PURCHASING")),
                 nav("suppliers", "Supplier", roles("ROLE_SUPER_ADMIN", "ROLE_OPERATIONAL_MANAGER", "ROLE_HEAD_WAREHOUSE", "ROLE_PURCHASING")),
                 nav("goods-in", "Barang Masuk", roles("ROLE_SUPER_ADMIN", "ROLE_OPERATIONAL_MANAGER", "ROLE_HEAD_WAREHOUSE", "ROLE_PURCHASING")),
-                nav("goods-out", "Barang Keluar", roles("ROLE_SUPER_ADMIN", "ROLE_OPERATIONAL_MANAGER", "ROLE_HEAD_WAREHOUSE")),
+                nav("goods-out", "Kasir", roles("ROLE_SUPER_ADMIN", "ROLE_OPERATIONAL_MANAGER", "ROLE_HEAD_WAREHOUSE", "ROLE_CASHIER")),
                 nav("opname", "Stock Opname", roles("ROLE_SUPER_ADMIN", "ROLE_OPERATIONAL_MANAGER", "ROLE_HEAD_WAREHOUSE")),
-                nav("packages", "Menu Paket", roles("ROLE_SUPER_ADMIN", "ROLE_OPERATIONAL_MANAGER", "ROLE_HEAD_WAREHOUSE")),
-                nav("cashier", "Kasir", roles("ROLE_SUPER_ADMIN", "ROLE_OPERATIONAL_MANAGER", "ROLE_CASHIER")),
+                nav("packages", "Menu Resep", roles("ROLE_SUPER_ADMIN", "ROLE_OPERATIONAL_MANAGER", "ROLE_HEAD_WAREHOUSE")),
                 nav("reports", "Laporan", roles("ROLE_SUPER_ADMIN", "ROLE_OPERATIONAL_MANAGER", "ROLE_HEAD_WAREHOUSE", "ROLE_PURCHASING")),
                 nav("users", "Pengguna & role", roles("ROLE_SUPER_ADMIN"))));
         sidebar.add(Box.createVerticalGlue());
         JButton logout = navButton("Keluar");
         logout.addActionListener(event -> {
+            logoutRequested = true;
+            SecurityContextHolder.clearContext();
             dispose();
-            context.close();
+            onLogout.run();
         });
         sidebar.add(logout);
         return sidebar;
@@ -230,10 +237,9 @@ final class InventoryFrame extends JFrame {
         register("items", "Barang", itemsPage = buildItemsPage());
         register("suppliers", "Supplier", suppliersPage = buildSuppliersPage());
         register("goods-in", "Barang masuk", goodsInPage = buildGoodsInPage());
-        register("goods-out", "Barang keluar", goodsOutPage = buildGoodsOutPage());
+        register("goods-out", "Kasir", goodsOutPage = buildGoodsOutPage());
         register("opname", "Stock opname", opnamePage = buildOpnamePage());
-        register("packages", "Menu paket", packagesPage = buildPackagesPage());
-        register("cashier", "Kasir", cashierPage = buildCashierPage());
+        register("packages", "Menu Resep", packagesPage = buildPackagesPage());
         register("reports", "Laporan", reportsPage = buildReportsPage());
         register("users", "Pengguna & role", usersPage = buildUsersPage());
         workspace.add(pages, BorderLayout.CENTER);
@@ -298,7 +304,6 @@ final class InventoryFrame extends JFrame {
                 case "goods-out" -> refreshGoodsOut();
                 case "opname" -> refreshOpnames();
                 case "packages" -> refreshPackages();
-                case "cashier" -> refreshCashierChoices();
                 case "users" -> refreshUsers();
                 default -> { }
             }
@@ -429,11 +434,18 @@ final class InventoryFrame extends JFrame {
         add.putClientProperty(FlatClientProperties.STYLE, "arc: 14; focusWidth: 0;");
         if (hasAny(roles("ROLE_SUPER_ADMIN", "ROLE_OPERATIONAL_MANAGER", "ROLE_HEAD_WAREHOUSE"))) actions.add(add);
         header.add(titles, BorderLayout.WEST); header.add(actions, BorderLayout.EAST);
-        itemCardsGrid = new JPanel(new GridLayout(0, 3, 16, 16)); itemCardsGrid.setBackground(PAGE);
+        ItemCardGrid grid = new ItemCardGrid(); grid.setBackground(PAGE);
+        itemCardsGrid = grid;
         itemCardsGrid.setBorder(new EmptyBorder(4, 2, 18, 2));
-        JScrollPane scroll = new JScrollPane(itemCardsGrid);
+        JScrollPane scroll = new JScrollPane(itemCardsGrid, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
+                ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         scroll.setBorder(BorderFactory.createEmptyBorder()); scroll.getViewport().setBackground(PAGE);
         scroll.getVerticalScrollBar().setUnitIncrement(18);
+        scroll.getViewport().addComponentListener(new ComponentAdapter() {
+            @Override public void componentResized(ComponentEvent event) {
+                grid.setColumnCount(scroll.getViewport().getWidth() >= 1040 ? 3 : 2);
+            }
+        });
         page.add(header, BorderLayout.NORTH); page.add(scroll, BorderLayout.CENTER);
         return page;
     }
@@ -452,42 +464,47 @@ final class InventoryFrame extends JFrame {
     private JPanel buildItemCard(Item item, int rowIndex) {
         JPanel card = new JPanel(new BorderLayout(12, 10)); card.setBackground(GREEN);
         card.putClientProperty(FlatClientProperties.STYLE, "arc: 24; background: #113D2E;");
-        card.setBorder(new EmptyBorder(16, 16, 14, 16)); card.setPreferredSize(new Dimension(350, 215));
+        card.setBorder(new EmptyBorder(16, 16, 14, 16));
 
         JPanel imageBox = new JPanel(new BorderLayout()); imageBox.setBackground(Color.WHITE);
         imageBox.putClientProperty(FlatClientProperties.STYLE, "arc: 18; background: #FFFFFF;");
         imageBox.setPreferredSize(new Dimension(105, 112));
         JLabel image = itemImage(item); imageBox.add(image, BorderLayout.CENTER);
 
-        JPanel details = new JPanel(); details.setOpaque(false); details.setLayout(new BoxLayout(details, BoxLayout.Y_AXIS));
-        JLabel name = new JLabel(item.getName(), SwingConstants.CENTER); name.setForeground(Color.WHITE);
-        name.setFont(new Font(Font.MONOSPACED, Font.BOLD, 14)); name.setAlignmentX(Component.CENTER_ALIGNMENT);
+        JPanel infoPanel = new JPanel(); infoPanel.setOpaque(false); infoPanel.setLayout(new BoxLayout(infoPanel, BoxLayout.Y_AXIS));
+        JLabel name = new JLabel(item.getName()); name.setForeground(Color.WHITE);
+        name.setFont(new Font("Segoe UI", Font.BOLD, 14)); name.setAlignmentX(Component.LEFT_ALIGNMENT);
         name.setToolTipText(item.getName());
-        JPanel stockLine = new JPanel(new FlowLayout(FlowLayout.CENTER, 6, 0)); stockLine.setOpaque(false);
+        JPanel stockLine = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0)); stockLine.setOpaque(false);
+        stockLine.setAlignmentX(Component.LEFT_ALIGNMENT);
         JLabel stock = new JLabel("Stok: " + quantity(item.getCurrentStock()) + " " + item.getBaseUnit());
-        stock.setForeground(Color.WHITE); stock.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 11));
+        stock.setForeground(Color.WHITE); stock.setFont(new Font("Segoe UI", Font.BOLD, 11)); stock.setAlignmentX(Component.LEFT_ALIGNMENT);
         boolean critical = item.getCurrentStock().compareTo(item.getMinimumStock()) <= 0;
         JLabel status = new JLabel(critical ? "KRITIS" : "AMAN", SwingConstants.CENTER); status.setOpaque(true);
         status.setBackground(Color.WHITE); status.setForeground(critical ? new Color(190, 45, 45) : new Color(17, 120, 68));
-        status.setFont(new Font(Font.MONOSPACED, Font.BOLD, 10)); status.setBorder(new EmptyBorder(3, 7, 3, 7));
+        status.setFont(new Font("Segoe UI", Font.BOLD, 10)); status.setBorder(new EmptyBorder(3, 7, 3, 7));
         status.putClientProperty(FlatClientProperties.STYLE, "arc: 14;");
-        stockLine.add(stock); stockLine.add(status);
-        details.add(name); details.add(Box.createVerticalStrut(8)); details.add(stockLine);
-        details.add(itemDetail("Minimum: " + quantity(item.getMinimumStock()) + " " + item.getBaseUnit()));
-        details.add(itemDetail("Satuan: " + item.getBaseUnit()));
-        details.add(itemDetail("Kategori: " + categoryName(item.getCategory())));
+        status.setAlignmentX(Component.LEFT_ALIGNMENT);
+        stockLine.add(stock); stockLine.add(Box.createHorizontalStrut(8)); stockLine.add(status);
+        infoPanel.add(name); addItemDetailGap(infoPanel, 8); infoPanel.add(stockLine); addItemDetailGap(infoPanel, 4);
+        infoPanel.add(itemDetail("Minimum: " + quantity(item.getMinimumStock()) + " " + item.getBaseUnit())); addItemDetailGap(infoPanel, 4);
+        infoPanel.add(itemDetail("Satuan: " + item.getBaseUnit())); addItemDetailGap(infoPanel, 4);
+        infoPanel.add(itemDetail("Kategori: " + categoryName(item.getCategory())));
 
         JPanel center = new JPanel(new BorderLayout(12, 0)); center.setOpaque(false);
-        center.add(imageBox, BorderLayout.WEST); center.add(details, BorderLayout.CENTER);
+        JPanel infoContainer = new JPanel(new BorderLayout()); infoContainer.setOpaque(false);
+        infoContainer.add(infoPanel, BorderLayout.NORTH);
+        center.add(imageBox, BorderLayout.WEST); center.add(infoContainer, BorderLayout.CENTER);
         JPanel footer = new JPanel(new BorderLayout(6, 0)); footer.setOpaque(false);
-        JLabel code = new JLabel(item.getSku()); code.setForeground(new Color(220, 239, 225)); code.setFont(new Font(Font.MONOSPACED, Font.BOLD, 11));
+        JLabel code = new JLabel(item.getSku()); code.setForeground(new Color(220, 239, 225)); code.setFont(new Font("Segoe UI", Font.BOLD, 11));
         JPanel controls = new JPanel(new FlowLayout(FlowLayout.RIGHT, 5, 0)); controls.setOpaque(false);
         if (hasAny(roles("ROLE_SUPER_ADMIN", "ROLE_OPERATIONAL_MANAGER", "ROLE_HEAD_WAREHOUSE"))) {
-            JButton edit = cardActionButton("Ubah", new Color(230, 245, 234));
-            edit.addActionListener(event -> { selectItemRow(rowIndex); withSelected(itemsTable, () -> showItemEditor(findItem(selected(itemsTable, 0)))); });
-            controls.add(edit);
+         JButton edit = cardActionButton("Ubah", new Color(23, 33, 27));
+         edit.setForeground(new Color(23, 33, 27)); // Warna teks hijau gelap kontras
+        edit.addActionListener(event -> { selectItemRow(rowIndex); withSelected(itemsTable, () -> showItemEditor(findItem(selected(itemsTable, 0)))); });
+        controls.add(edit);
         }
-        JButton batches = cardActionButton("Batch", new Color(230, 245, 234));
+        JButton batches = cardActionButton("Batch", new Color(23, 33, 27));
         batches.addActionListener(event -> { selectItemRow(rowIndex); withSelected(itemsTable, () -> showBatches(selected(itemsTable, 0))); });
         controls.add(batches);
         if (hasAny(roles("ROLE_SUPER_ADMIN", "ROLE_OPERATIONAL_MANAGER", "ROLE_HEAD_WAREHOUSE"))) {
@@ -502,7 +519,13 @@ final class InventoryFrame extends JFrame {
 
     private static JLabel itemDetail(String text) {
         JLabel label = new JLabel(text); label.setForeground(new Color(228, 239, 230));
-        label.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 10)); return label;
+        label.setFont(new Font("Segoe UI", Font.BOLD, 10)); label.setAlignmentX(Component.LEFT_ALIGNMENT); return label;
+    }
+
+    private static void addItemDetailGap(JPanel panel, int height) {
+        Box.Filler gap = (Box.Filler) Box.createRigidArea(new Dimension(0, height));
+        gap.setAlignmentX(Component.LEFT_ALIGNMENT);
+        panel.add(gap);
     }
 
     private JButton cardActionButton(String text, Color foreground) {
@@ -575,7 +598,18 @@ final class InventoryFrame extends JFrame {
         goodsInQuantity = new JTextField();
         JTextField batch = new JTextField();
         JTextField price = new JTextField("0");
-        goodsInDate = new JTextField();
+        goodsInDate = new JTextField(); goodsInDate.setEditable(false);
+        goodsInDate.setToolTipText("Pilih tanggal melalui kalender.");
+        JButton goodsInCalendar = secondaryButton("Kalender");
+        goodsInCalendar.addActionListener(event -> chooseGoodsInExpiryDate());
+        goodsInDate.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override public void mouseClicked(java.awt.event.MouseEvent event) { chooseGoodsInExpiryDate(); }
+        });
+        JButton resetGoodsInDate = secondaryButton("Reset"); resetGoodsInDate.addActionListener(event -> goodsInDate.setText(""));
+        JPanel expiryRow = new JPanel(new BorderLayout(8, 0)); expiryRow.setOpaque(false);
+        expiryRow.add(goodsInDate, BorderLayout.CENTER);
+        JPanel expiryActions = actionBar(); expiryActions.add(goodsInCalendar); expiryActions.add(resetGoodsInDate);
+        expiryRow.add(expiryActions, BorderLayout.EAST);
         JTextField reference = new JTextField();
         JTextField documentPath = new JTextField();
         JButton browse = secondaryButton("Pilih file");
@@ -589,7 +623,7 @@ final class InventoryFrame extends JFrame {
         qtyRow.add(goodsInQuantity, BorderLayout.CENTER); qtyRow.add(goodsInUnit, BorderLayout.EAST);
         addFormField(form, "Jumlah masuk", qtyRow);
         addFormField(form, "Harga beli per batch (Rp)", price);
-        addFormField(form, "Tanggal kedaluwarsa (YYYY-MM-DD)", goodsInDate);
+        addFormField(form, "Tanggal kedaluwarsa (YYYY-MM-DD)", expiryRow);
         addFormField(form, "Referensi / catatan", reference);
         JPanel docRow = new JPanel(new BorderLayout(8, 0)); docRow.setOpaque(false);
         docRow.add(documentPath, BorderLayout.CENTER); docRow.add(browse, BorderLayout.EAST);
@@ -645,51 +679,57 @@ final class InventoryFrame extends JFrame {
     }
 
     private JPanel buildGoodsOutPage() {
-        JPanel page = pagePanel("Pengeluaran memakai batch dengan urutan FEFO dan mencatat alasan serta referensi mutasi.");
-        goodsOutItem = new JComboBox<>();
-        goodsOutUnit = new JComboBox<>();
-        goodsOutQuantity = new JTextField();
-        JComboBox<String> reason = new JComboBox<>(new String[]{"PRODUCTION", "WASTE", "SAMPLE", "TRANSFER", "OTHER"});
-        JTextField reference = new JTextField();
-        goodsOutItem.addActionListener(event -> updateUnits(goodsOutItem, goodsOutUnit));
+        JPanel page = pagePanel("Pilih menu resep dan jumlah porsi. Kebutuhan bahan dihitung dari resep dan stok dialokasikan dengan FEFO.");
+        goodsOutMenu = new JComboBox<>();
+        goodsOutQuantity = new JTextField("1");
+        JTextField nomorStruk = new JTextField();
+        JTextField noMeja = new JTextField();
         JPanel form = formGrid();
-        addFormField(form, "Barang", goodsOutItem);
-        JPanel qtyRow = new JPanel(new BorderLayout(8, 0)); qtyRow.setOpaque(false);
-        qtyRow.add(goodsOutQuantity, BorderLayout.CENTER); qtyRow.add(goodsOutUnit, BorderLayout.EAST);
-        addFormField(form, "Jumlah keluar", qtyRow);
-        addFormField(form, "Alasan", reason);
-        addFormField(form, "Referensi / pemakaian", reference);
-        JButton save = primaryButton("Catat barang keluar");
-        save.addActionListener(event -> issueGoods(reason, reference));
-        JPanel formPanel = contentPanel("Form pengeluaran", form);
+        goodsOutMenu.setToolTipText("Pilih Menu Resep yang akan dipesan");
+        addFormField(form, "Menu Resep", goodsOutMenu);
+        addFormField(form, "Jumlah porsi", goodsOutQuantity);
+        addFormField(form, "Nomor struk", nomorStruk);
+        addFormField(form, "No_meja", noMeja);
+        JButton save = primaryButton("Catat transaksi Kasir");
+        save.addActionListener(event -> issueGoods(nomorStruk, noMeja));
+        JPanel formPanel = contentPanel("Transaksi Kasir", form);
         formPanel.add(save, BorderLayout.SOUTH);
-        goodsOutTable = table("Waktu", "SKU", "Barang", "Batch", "Jumlah", "Alasan", "Referensi");
+        goodsOutTable = table("Waktu", "Menu", "Porsi", "Nomor struk", "No_meja");
         page.add(formPanel, BorderLayout.NORTH);
-        page.add(contentPanel("Riwayat barang keluar", goodsOutTable), BorderLayout.CENTER);
+        page.add(contentPanel("Riwayat Kasir", goodsOutTable), BorderLayout.CENTER);
         return page;
     }
 
     private void refreshGoodsOut() {
-        refreshItemChoices(goodsOutItem);
-        updateUnits(goodsOutItem, goodsOutUnit);
-        List<StockMovement> rows = movementRepository.findAllByOrderByCreatedAtDesc().stream()
-                .filter(m -> m.getType() == StockMovement.Type.OUT_MANUAL || m.getType() == StockMovement.Type.OUT_PACKAGE_ORDER).limit(100).toList();
-        fill(goodsOutTable, rows.stream().map(m -> new Object[]{formatInstant(m.getCreatedAt()), m.getItem().getSku(),
-                m.getItem().getName(), m.getBatch() == null ? "-" : m.getBatch().getBatchNumber(),
-                quantity(m.getQuantity().abs()) + " " + m.getItem().getBaseUnit(), value(m.getReason()), value(m.getReference())}).toList());
+        if (goodsOutMenu != null) {
+            Long selectedId = goodsOutMenu.getSelectedItem() instanceof MenuPackageChoice selected ? selected.id() : null;
+            goodsOutMenu.removeAllItems();
+            menuPackages.activePackages().forEach(menu -> goodsOutMenu.addItem(new MenuPackageChoice(menu.getId(), menu.getName())));
+            if (selectedId != null) for (int i = 0; i < goodsOutMenu.getItemCount(); i++) {
+                if (goodsOutMenu.getItemAt(i).id() == selectedId) { goodsOutMenu.setSelectedIndex(i); break; }
+            }
+        }
+        fill(goodsOutTable, cashierTransactionRepository.findAllByOrderByCreatedAtDesc().stream().limit(100)
+                .map(tx -> new Object[]{formatInstant(tx.getCreatedAt()), tx.getMenuName(), quantity(tx.getPortions()),
+                        tx.getNomorStruk(), tx.getNoMeja()}).toList());
     }
 
-    private void issueGoods(JComboBox<String> reason, JTextField reference) {
+    private void issueGoods(JTextField nomorStruk, JTextField noMeja) {
         try {
-            ItemChoice item = requiredChoice(goodsOutItem, "Pilih barang.");
-            LookupChoice unit = requiredChoice(goodsOutUnit, "Satuan tidak tersedia untuk barang ini.");
-            requireLength(reference.getText().trim(), 200, "Referensi barang keluar");
-            BigDecimal amount = QuantityUnit.toBaseQuantity(parseQuantity(goodsOutQuantity.getText(), true), unit.code(),
-                    item.baseUnit(), item.conversionUnit(), item.conversionFactor());
-            inventory.issueManual(item.sku(), amount, reference.getText().trim(), String.valueOf(reason.getSelectedItem()));
-            goodsOutQuantity.setText(""); reference.setText("");
+            MenuPackageChoice menu = goodsOutMenu.getSelectedItem() instanceof MenuPackageChoice choice ? choice : null;
+            if (menu == null) throw new IllegalArgumentException("Pilih menu resep.");
+            if (nomorStruk.getText().isBlank()) throw new IllegalArgumentException("Nomor struk wajib diisi.");
+            if (noMeja.getText().isBlank()) throw new IllegalArgumentException("No_meja wajib diisi.");
+            requireLength(nomorStruk.getText().trim(), 80, "Nomor struk");
+            requireLength(noMeja.getText().trim(), 40, "No_meja");
+            BigDecimal portions = parseQuantity(goodsOutQuantity.getText(), true);
+            menuPackages.activePackages().stream().filter(p -> p.getId().equals(menu.id())).findFirst()
+                    .orElseThrow(() -> new IllegalArgumentException("Menu resep sudah tidak aktif. Silakan pilih menu lain."));
+            context.getBean(PackageOrderService.class).processOrder(menu.id(), portions,
+                    nomorStruk.getText().trim(), noMeja.getText().trim());
+            goodsOutQuantity.setText("1"); nomorStruk.setText(""); noMeja.setText("");
             refreshGoodsOut(); refreshDashboard();
-            showSuccess("Barang keluar dicatat. Sistem mengalokasikan batch dengan FEFO.");
+            showSuccess("Transaksi Kasir dicatat. Kebutuhan bahan dipotong dari stok dengan FEFO.");
         } catch (RuntimeException exception) { showError(exception); }
     }
 
@@ -763,57 +803,25 @@ final class InventoryFrame extends JFrame {
     }
 
     private JPanel buildPackagesPage() {
-        JPanel page = pagePanel("Kelola resep menu paket berdasarkan item dan kuantitas satuan dasar.");
-        packagesTable = table("ID", "Menu paket", "Bahan", "Status");
+        JPanel page = pagePanel("Kelola menu resep berdasarkan bahan dan kuantitas satuan dasar.");
+        packagesTable = table("ID", "Menu Resep", "Bahan", "Status");
         JPanel actions = actionBar();
-        JButton add = primaryButton("Tambah menu");
+        JButton add = primaryButton("Tambah Menu Resep");
         JButton edit = secondaryButton("Ubah resep");
-        JButton delete = dangerButton("Hapus menu");
+        JButton delete = dangerButton("Hapus Menu Resep");
         add.addActionListener(event -> showPackageEditor(null));
         edit.addActionListener(event -> withSelected(packagesTable, () -> showPackageEditor(findPackage(Long.parseLong(selected(packagesTable, 0))))));
         delete.addActionListener(event -> deletePackage());
         actions.add(add); actions.add(edit); actions.add(delete);
         page.add(actions, BorderLayout.NORTH);
-        page.add(contentPanel("Daftar menu paket", packagesTable), BorderLayout.CENTER);
+        page.add(contentPanel("Daftar Menu Resep", packagesTable), BorderLayout.CENTER);
         return page;
     }
 
     private void refreshPackages() {
         fill(packagesTable, packageRepository.findAllByActiveTrueOrderByNameAsc().stream()
                 .map(p -> new Object[]{p.getId(), p.getName(), p.getComponents().size(), "Aktif"}).toList());
-    }
-
-    private JPanel buildCashierPage() {
-        JPanel page = pagePanel("Catat order menu; kebutuhan komponen dipotong atomik dari stok batch.");
-        cashierPackage = new JComboBox<>();
-        JTextField portions = new JTextField("1");
-        JTextField reference = new JTextField();
-        JPanel form = formGrid();
-        addFormField(form, "Menu paket", cashierPackage);
-        addFormField(form, "Jumlah porsi", portions);
-        addFormField(form, "Nomor order / referensi", reference);
-        JButton submit = primaryButton("Proses order");
-        submit.addActionListener(event -> processPackageOrder(portions, reference));
-        JPanel formPanel = contentPanel("Order kasir", form);
-        formPanel.add(submit, BorderLayout.SOUTH);
-        page.add(formPanel, BorderLayout.NORTH);
-        page.add(new JLabel("Jika salah satu bahan tidak cukup, seluruh order dibatalkan tanpa pengurangan sebagian."), BorderLayout.CENTER);
-        return page;
-    }
-
-    private void refreshCashierChoices() {
-        refreshPackageChoices(cashierPackage);
-    }
-
-    private void processPackageOrder(JTextField portions, JTextField reference) {
-        try {
-            PackageChoice menu = requiredChoice(cashierPackage, "Pilih menu paket.");
-            requireLength(reference.getText().trim(), 200, "Referensi order");
-            BigDecimal quantity = parseQuantity(portions.getText(), true);
-            packageOrders.processOrder(menu.id(), quantity, reference.getText().trim());
-            portions.setText("1"); reference.setText(""); refreshCashierChoices(); refreshDashboard();
-            showSuccess("Order diproses dan stok bahan diperbarui.");
-        } catch (RuntimeException exception) { showError(exception); }
+        if (goodsOutMenu != null) refreshGoodsOut();
     }
 
     private JPanel buildReportsPage() {
@@ -923,15 +931,44 @@ final class InventoryFrame extends JFrame {
         JTextField conversionUnit = new JTextField(item == null ? "" : item.getConversionUnit(), 12);
         JTextField conversionFactor = new JTextField(item == null ? "1" : quantity(item.getConversionFactor()), 12);
         JTextField minimum = new JTextField(item == null ? "0" : quantity(item.getMinStock()), 12);
-        JTextField imagePath = new JTextField(item == null ? "" : value(item.getImagePath()), 18);
-        JCheckBox perishable = new JCheckBox("Barang perlu tanggal kedaluwarsa");
+        String[] imagePath = {item == null ? null : item.getImagePath()};
+        JLabel imagePreview = new JLabel("IMG", SwingConstants.CENTER);
+        imagePreview.setPreferredSize(new Dimension(56, 56)); imagePreview.setMinimumSize(new Dimension(56, 56));
+        imagePreview.setBorder(BorderFactory.createLineBorder(BORDER));
+        JLabel imageName = new JLabel(imagePath[0] == null ? "Belum ada gambar dipilih" : new java.io.File(imagePath[0]).getName());
+        JButton uploadImage = secondaryButton("Upload Image");
+        uploadImage.addActionListener(event -> chooseItemImage(imagePath, imagePreview, imageName));
+        JPanel imageRow = new JPanel(new BorderLayout(12, 0)); imageRow.setOpaque(false);
+        JPanel imageActions = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0)); imageActions.setOpaque(false);
+        imageActions.add(uploadImage); imageActions.add(Box.createHorizontalStrut(10)); imageActions.add(imageName);
+        imageRow.add(imagePreview, BorderLayout.WEST); imageRow.add(imageActions, BorderLayout.CENTER);
+        if (imagePath[0] != null) showItemImagePreview(imagePath[0], imagePreview);
+
+        JCheckBox perishable = new JCheckBox("Lacak tanggal kedaluwarsa");
         perishable.setSelected(item != null && item.isPerishable());
+        JTextField expiryDate = new JTextField(item != null && item.getDefaultExpiryDate() != null
+                ? item.getDefaultExpiryDate().format(DateTimeFormatter.ofPattern("dd/MM/uuuu")) : "", 12);
+        expiryDate.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "DD/MM/YYYY");
+        JButton chooseDate = secondaryButton("Kalender");
+        chooseDate.addActionListener(event -> chooseItemExpiryDate(expiryDate));
+        JButton resetDate = secondaryButton("Reset"); resetDate.addActionListener(event -> expiryDate.setText(""));
+        JPanel expiryRow = new JPanel(new BorderLayout(8, 0)); expiryRow.setOpaque(false);
+        expiryRow.add(expiryDate, BorderLayout.CENTER);
+        JPanel dateActions = actionBar(); dateActions.add(chooseDate); dateActions.add(resetDate);
+        expiryRow.add(dateActions, BorderLayout.EAST); expiryRow.setVisible(perishable.isSelected());
+        perishable.addActionListener(event -> { expiryRow.setVisible(perishable.isSelected()); expiryRow.revalidate(); expiryRow.repaint(); });
         if (item != null) {
             sku.setEditable(false);
             selectCode(itemCategory, item.getCategory());
             selectCode(baseUnit, item.getBaseUnit());
         }
         JPanel form = formGrid();
+        JPanel dialogContent = new JPanel(new BorderLayout(0, 12)); dialogContent.setBackground(Color.WHITE);
+        dialogContent.setBorder(new EmptyBorder(20, 24, 16, 24));
+        JPanel heading = new JPanel(); heading.setOpaque(false); heading.setLayout(new BoxLayout(heading, BoxLayout.Y_AXIS));
+        JLabel title = new JLabel("Data Barang"); title.setFont(new Font("Segoe UI", Font.BOLD, 22)); title.setForeground(new Color(23, 33, 27));
+        JLabel subtitle = new JLabel("Lengkapi informasi barang untuk data inventori."); subtitle.setFont(BODY_FONT); subtitle.setForeground(MUTED);
+        heading.add(title); heading.add(Box.createVerticalStrut(4)); heading.add(subtitle);
         addFormField(form, "SKU", sku);
         addFormField(form, "Nama barang", name);
         addFormField(form, "Kategori", itemCategory);
@@ -939,11 +976,25 @@ final class InventoryFrame extends JFrame {
         addFormField(form, "Satuan konversi/beli", conversionUnit);
         addFormField(form, "Faktor konversi", conversionFactor);
         addFormField(form, "Stok minimum", minimum);
-        addFormField(form, "Lokasi gambar (opsional)", imagePath);
+        addFormField(form, "Gambar barang (opsional)", imageRow);
         addFormField(form, "Pelacakan", perishable);
-        int result = JOptionPane.showConfirmDialog(this, form, item == null ? "Tambah barang" : "Ubah barang",
-                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
-        if (result != JOptionPane.OK_OPTION) return;
+        addFormField(form, "Tanggal kedaluwarsa", expiryRow);
+        for (Component component : form.getComponents()) {
+            if (component instanceof JLabel label) label.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        }
+        JScrollPane formScroll = new JScrollPane(form); formScroll.setBorder(BorderFactory.createEmptyBorder());
+        JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0)); footer.setOpaque(false);
+        JButton cancel = secondaryButton("Batal"); JButton save = primaryButton("Simpan Barang");
+        footer.add(cancel); footer.add(save);
+        dialogContent.add(heading, BorderLayout.NORTH); dialogContent.add(formScroll, BorderLayout.CENTER); dialogContent.add(footer, BorderLayout.SOUTH);
+        JDialog dialog = new JDialog(this, item == null ? "Tambah barang" : "Ubah barang", true);
+        dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE); dialog.setContentPane(dialogContent);
+        boolean[] submitted = {false};
+        save.addActionListener(event -> { submitted[0] = true; dialog.dispose(); });
+        cancel.addActionListener(event -> dialog.dispose());
+        dialog.getRootPane().setDefaultButton(save); dialog.setSize(720, 680); dialog.setMinimumSize(new Dimension(640, 560));
+        dialog.setLocationRelativeTo(this); dialog.setVisible(true);
+        if (!submitted[0]) return;
         try {
             String itemSku = sku.getText().trim();
             String itemName = name.getText().trim();
@@ -954,8 +1005,13 @@ final class InventoryFrame extends JFrame {
             if (conversionUnit.getText().isBlank() || conversionUnit.getText().trim().length() > 20) {
                 throw new IllegalArgumentException("Satuan konversi wajib diisi, maksimal 20 karakter.");
             }
-            String picturePath = blankToNull(imagePath.getText());
+            String picturePath = blankToNull(imagePath[0]);
             if (picturePath != null && picturePath.length() > 255) throw new IllegalArgumentException("Lokasi gambar maksimal 255 karakter.");
+            LocalDate defaultExpiry = null;
+            if (perishable.isSelected()) {
+                if (expiryDate.getText().isBlank()) throw new IllegalArgumentException("Tanggal kedaluwarsa wajib diisi untuk barang yang dilacak.");
+                defaultExpiry = LocalDate.parse(expiryDate.getText().trim(), DateTimeFormatter.ofPattern("dd/MM/uuuu"));
+            }
             BigDecimal factor = parseQuantity(conversionFactor.getText(), true);
             BigDecimal min = parseQuantity(minimum.getText(), false);
             Item.Category category = Item.Category.valueOf(categoryChoice.code());
@@ -968,6 +1024,7 @@ final class InventoryFrame extends JFrame {
                         conversionUnit.getText().trim(), factor, min, perishable.isSelected());
             }
             saved.setImagePath(picturePath);
+            saved.setDefaultExpiryDate(defaultExpiry);
             itemRepository.saveAndFlush(saved);
             refreshItems(); refreshDashboard();
             showSuccess(item == null ? "Barang berhasil ditambahkan." : "Data barang berhasil diperbarui.");
@@ -1006,7 +1063,7 @@ final class InventoryFrame extends JFrame {
         addFormField(form, "Nama supplier", name);
         addFormField(form, "Nama kontak", contact);
         addFormField(form, "Telepon", phone);
-        addFormField(form, "Email", email);
+        addFormField(form, "Email *", email);
         addFormField(form, "Lead time (hari)", leadTime);
         int result = JOptionPane.showConfirmDialog(this, form, supplier == null ? "Tambah supplier" : "Ubah supplier",
                 JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
@@ -1017,7 +1074,16 @@ final class InventoryFrame extends JFrame {
             if (days < 0) throw new IllegalArgumentException("Lead time tidak boleh negatif.");
             String contactName = blankToNull(contact.getText());
             String phoneNumber = blankToNull(phone.getText());
-            String emailAddress = blankToNull(email.getText());
+            String emailAddress = email.getText() == null ? "" : email.getText().trim();
+            if (emailAddress.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Email supplier wajib diisi.", "Email wajib", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            if (!Pattern.matches("(?i)^[A-Z0-9._%+-]+@gmail\\.com$", emailAddress)) {
+                JOptionPane.showMessageDialog(this, "Email harus berupa alamat Gmail yang valid dan berakhiran @gmail.com.",
+                        "Format email tidak valid", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
             if (contactName != null && contactName.length() > 100) throw new IllegalArgumentException("Nama kontak maksimal 100 karakter.");
             if (phoneNumber != null && phoneNumber.length() > 40) throw new IllegalArgumentException("Telepon maksimal 40 karakter.");
             if (emailAddress != null && emailAddress.length() > 160) throw new IllegalArgumentException("Email maksimal 160 karakter.");
@@ -1067,24 +1133,24 @@ final class InventoryFrame extends JFrame {
         content.add(rows, BorderLayout.CENTER);
         content.add(addLine, BorderLayout.SOUTH);
         JPanel form = formGrid();
-        addFormField(form, "Nama menu paket", name);
+        addFormField(form, "Nama Menu Resep", name);
         addFormField(form, "Komposisi bahan", new JScrollPane(content));
-        int result = JOptionPane.showConfirmDialog(this, form, recipe == null ? "Tambah menu paket" : "Ubah resep menu",
+        int result = JOptionPane.showConfirmDialog(this, form, recipe == null ? "Tambah Menu Resep" : "Ubah Menu Resep",
                 JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
         if (result != JOptionPane.OK_OPTION) return;
         try {
             List<String> itemIds = new ArrayList<>();
             List<BigDecimal> quantities = new ArrayList<>();
-            if (name.getText().isBlank()) throw new IllegalArgumentException("Nama menu paket wajib diisi.");
-            requireLength(name.getText().trim(), 100, "Nama menu paket");
+            if (name.getText().isBlank()) throw new IllegalArgumentException("Nama Menu Resep wajib diisi.");
+            requireLength(name.getText().trim(), 100, "Nama Menu Resep");
             for (ComponentRow row : componentRows) {
                 ItemChoice item = requiredChoice(row.item(), "Pilih bahan untuk setiap baris resep.");
                 itemIds.add(item.sku());
                 quantities.add(parseQuantity(row.quantity().getText(), true));
             }
             menuPackages.saveRecipe(recipe == null ? null : recipe.getId(), name.getText().trim(), itemIds, quantities);
-            refreshPackages(); refreshCashierChoices();
-            showSuccess("Resep menu berhasil disimpan.");
+            refreshPackages();
+            showSuccess("Menu Resep berhasil disimpan.");
         } catch (RuntimeException exception) { showError(exception); }
     }
 
@@ -1117,12 +1183,12 @@ final class InventoryFrame extends JFrame {
     private void deletePackage() {
         withSelected(packagesTable, () -> {
             long id = Long.parseLong(selected(packagesTable, 0));
-            if (JOptionPane.showConfirmDialog(this, "Hapus menu dan komposisi resepnya?", "Konfirmasi",
+            if (JOptionPane.showConfirmDialog(this, "Hapus Menu Resep dan komposisi resepnya?", "Konfirmasi",
                     JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
             try {
                 menuPackages.deleteRecipe(id);
-                refreshPackages(); refreshCashierChoices();
-                showSuccess("Menu paket dihapus.");
+                refreshPackages();
+                showSuccess("Menu Resep dihapus.");
             } catch (RuntimeException exception) { showError(exception); }
         });
     }
@@ -1181,11 +1247,6 @@ final class InventoryFrame extends JFrame {
         }
     }
 
-    private void refreshPackageChoices(JComboBox<PackageChoice> combo) {
-        combo.removeAllItems();
-        packageRepository.findAllByActiveTrueOrderByNameAsc().forEach(recipe -> combo.addItem(new PackageChoice(recipe.getId(), recipe.getName())));
-    }
-
     private void updateUnits(JComboBox<ItemChoice> itemCombo, JComboBox<LookupChoice> unitCombo) {
         unitCombo.removeAllItems();
         if (itemCombo == null || itemCombo.getSelectedItem() == null) return;
@@ -1221,6 +1282,59 @@ final class InventoryFrame extends JFrame {
                 (result, row) -> new LookupChoice(result.getString("code"), result.getString("name"))).toArray(LookupChoice[]::new);
     }
 
+    private void chooseItemImage(String[] selectedPath, JLabel preview, JLabel fileName) {
+        JFileChooser chooser = new JFileChooser();
+        chooser.setFileFilter(new FileNameExtensionFilter("Gambar JPG, PNG, atau WEBP", "jpg", "jpeg", "png", "webp"));
+        if (chooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return;
+        java.io.File file = chooser.getSelectedFile();
+        selectedPath[0] = file.getAbsolutePath();
+        fileName.setText(file.getName());
+        showItemImagePreview(selectedPath[0], preview);
+    }
+
+    private void showItemImagePreview(String path, JLabel preview) {
+        ImageIcon source = null;
+        java.io.File file = new java.io.File(path);
+        if (file.isFile()) source = new ImageIcon(file.getAbsolutePath());
+        else {
+            java.net.URL resource = getClass().getResource(path.startsWith("/") ? path : "/" + path);
+            if (resource != null) source = new ImageIcon(resource);
+        }
+        if (source == null || source.getIconWidth() <= 0 || source.getIconHeight() <= 0) {
+            preview.setIcon(null); preview.setText("IMG"); return;
+        }
+        Image scaled = source.getImage().getScaledInstance(54, 54, Image.SCALE_SMOOTH);
+        preview.setText(""); preview.setIcon(new ImageIcon(scaled));
+    }
+
+    private void chooseItemExpiryDate(JTextField dateField) {
+        LocalDate initialDate;
+        try { initialDate = LocalDate.parse(dateField.getText().trim(), DateTimeFormatter.ofPattern("dd/MM/uuuu")); }
+        catch (RuntimeException exception) { initialDate = LocalDate.now(); }
+        Date initial = Date.from(initialDate.atStartOfDay(ZoneId.systemDefault()).toInstant());
+        JSpinner picker = new JSpinner(new SpinnerDateModel(initial, null, null, Calendar.DAY_OF_MONTH));
+        picker.setEditor(new JSpinner.DateEditor(picker, "dd/MM/yyyy"));
+        if (JOptionPane.showConfirmDialog(this, picker, "Pilih tanggal kedaluwarsa",
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) == JOptionPane.OK_OPTION) {
+            LocalDate selected = ((Date) picker.getValue()).toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
+            dateField.setText(selected.format(DateTimeFormatter.ofPattern("dd/MM/uuuu")));
+        }
+    }
+
+    private void chooseGoodsInExpiryDate() {
+        LocalDate initialDate;
+        try { initialDate = LocalDate.parse(goodsInDate.getText().trim()); }
+        catch (RuntimeException exception) { initialDate = LocalDate.now(); }
+        Date initial = Date.from(initialDate.atStartOfDay(ZoneId.systemDefault()).toInstant());
+        JSpinner picker = new JSpinner(new SpinnerDateModel(initial, null, null, Calendar.DAY_OF_MONTH));
+        picker.setEditor(new JSpinner.DateEditor(picker, "dd/MM/yyyy"));
+        if (JOptionPane.showConfirmDialog(this, picker, "Pilih tanggal kedaluwarsa",
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) == JOptionPane.OK_OPTION) {
+            goodsInDate.setText(((Date) picker.getValue()).toInstant().atZone(ZoneId.systemDefault())
+                    .toLocalDate().toString());
+        }
+    }
+
     private void chooseFile(JTextField field) {
         JFileChooser chooser = new JFileChooser();
         if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) field.setText(chooser.getSelectedFile().getAbsolutePath());
@@ -1238,7 +1352,7 @@ final class InventoryFrame extends JFrame {
 
     private Item findItem(String sku) { return itemRepository.findById(sku).orElseThrow(() -> new IllegalArgumentException("Barang tidak ditemukan.")); }
     private Supplier findSupplier(String id) { return supplierRepository.findById(Long.valueOf(id)).orElseThrow(() -> new IllegalArgumentException("Supplier tidak ditemukan.")); }
-    private MenuPackage findPackage(long id) { return packageRepository.findByIdWithComponents(id).orElseThrow(() -> new IllegalArgumentException("Menu paket tidak ditemukan.")); }
+    private MenuPackage findPackage(long id) { return packageRepository.findByIdWithComponents(id).orElseThrow(() -> new IllegalArgumentException("Menu Resep tidak ditemukan.")); }
 
     private JPanel pagePanel(String description) {
         JPanel panel = new JPanel(new BorderLayout(0, 14));
@@ -1476,6 +1590,27 @@ final class InventoryFrame extends JFrame {
     private record Nav(String id, String title, Set<String> authorities) { }
     private static Nav nav(String id, String title, Set<String> authorities) { return new Nav(id, title, authorities); }
 
+    private static final class ItemCardGrid extends JPanel implements Scrollable {
+        private int columns = 2;
+
+        private ItemCardGrid() { super(new GridLayout(0, 2, 16, 16)); }
+
+        private void setColumnCount(int count) {
+            if (columns == count) return;
+            columns = count;
+            setLayout(new GridLayout(0, columns, 16, 16));
+            revalidate();
+        }
+
+        @Override public Dimension getPreferredScrollableViewportSize() { return new Dimension(900, 500); }
+        @Override public int getScrollableUnitIncrement(Rectangle visibleRect, int orientation, int direction) { return 32; }
+        @Override public int getScrollableBlockIncrement(Rectangle visibleRect, int orientation, int direction) {
+            return Math.max(32, visibleRect.height - 32);
+        }
+        @Override public boolean getScrollableTracksViewportWidth() { return true; }
+        @Override public boolean getScrollableTracksViewportHeight() { return false; }
+    }
+
     private record LookupChoice(String code, String name) {
         @Override public String toString() { return name + " (" + code + ")"; }
     }
@@ -1489,7 +1624,7 @@ final class InventoryFrame extends JFrame {
         @Override public String toString() { return name; }
     }
 
-    private record PackageChoice(Long id, String name) {
+    private record MenuPackageChoice(Long id, String name) {
         @Override public String toString() { return name; }
     }
 

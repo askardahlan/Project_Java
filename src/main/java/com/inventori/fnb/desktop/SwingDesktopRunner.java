@@ -1,5 +1,48 @@
 package com.inventori.fnb.desktop;
 
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.Frame;
+import java.awt.GraphicsEnvironment;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
+
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JCheckBox;
+import javax.swing.JComponent;
+import javax.swing.JDialog;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JPasswordField;
+import javax.swing.JSeparator;
+import javax.swing.JTextField;
+import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
+import javax.swing.WindowConstants;
+import javax.swing.border.EmptyBorder;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+import com.formdev.flatlaf.FlatClientProperties;
+import com.formdev.flatlaf.FlatLightLaf;
 import com.inventori.fnb.entity.Role;
 import com.inventori.fnb.entity.User;
 import com.inventori.fnb.repository.RoleRepository;
@@ -7,27 +50,11 @@ import com.inventori.fnb.repository.UserRepository;
 import com.inventori.fnb.service.InventoryService;
 import com.inventori.fnb.service.MasterDataService;
 import com.inventori.fnb.service.MenuPackageService;
-import com.inventori.fnb.service.PackageOrderService;
 import com.inventori.fnb.service.ReportExportService;
 import com.inventori.fnb.service.StockOpnameService;
 import com.inventori.fnb.service.UserAdministrationService;
-import com.formdev.flatlaf.FlatLightLaf;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.boot.ApplicationArguments;
-import org.springframework.boot.ApplicationRunner;
-import org.springframework.context.ConfigurableApplicationContext;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.core.Ordered;
-import org.springframework.core.annotation.Order;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Component;
 
-import javax.swing.*;
-import java.awt.*;
-
-@Component
+@org.springframework.stereotype.Component
 @ConditionalOnProperty(name = "app.desktop.enabled", havingValue = "true", matchIfMissing = true)
 @Order(Ordered.LOWEST_PRECEDENCE)
 public class SwingDesktopRunner implements ApplicationRunner {
@@ -41,7 +68,6 @@ public class SwingDesktopRunner implements ApplicationRunner {
     private final MasterDataService masterData;
     private final StockOpnameService stockOpnames;
     private final MenuPackageService menuPackages;
-    private final PackageOrderService packageOrders;
     private final ReportExportService reports;
     private final ConfigurableApplicationContext context;
     private final JdbcTemplate jdbc;
@@ -50,7 +76,7 @@ public class SwingDesktopRunner implements ApplicationRunner {
                               UserAdministrationService userAdministration, PasswordEncoder passwordEncoder,
                               InventoryService inventory, MasterDataService masterData,
                               StockOpnameService stockOpnames, MenuPackageService menuPackages,
-                              PackageOrderService packageOrders, ReportExportService reports,
+                              ReportExportService reports,
                               ConfigurableApplicationContext context, JdbcTemplate jdbc) {
         this.users = users;
         this.roles = roles;
@@ -60,7 +86,6 @@ public class SwingDesktopRunner implements ApplicationRunner {
         this.masterData = masterData;
         this.stockOpnames = stockOpnames;
         this.menuPackages = menuPackages;
-        this.packageOrders = packageOrders;
         this.reports = reports;
         this.context = context;
         this.jdbc = jdbc;
@@ -89,7 +114,8 @@ public class SwingDesktopRunner implements ApplicationRunner {
                     return;
                 }
                 InventoryFrame frame = new InventoryFrame(user, inventory, masterData, stockOpnames,
-                        menuPackages, packageOrders, reports, users, roles, userAdministration, context, jdbc);
+                        menuPackages, reports, users, roles, userAdministration, context, jdbc,
+                        () -> SwingUtilities.invokeLater(this::openLogin));
                 frame.setVisible(true);
                 return;
             }
@@ -135,14 +161,111 @@ public class SwingDesktopRunner implements ApplicationRunner {
 
     private User showLoginDialog() {
         while (context.isActive()) {
-            JTextField username = new JTextField(20);
-            JPasswordField password = new JPasswordField(20);
-            JPanel form = formPanel();
-            addField(form, "Nama pengguna", username);
-            addField(form, "Password", password);
-            int result = JOptionPane.showConfirmDialog(null, form, "Masuk ke Inventori F&B",
-                    JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
-            if (result != JOptionPane.OK_OPTION) return null;
+            JDialog dialog = new JDialog((Frame) null, "Ayam Basah Inventory", true);
+            dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            JPanel canvas = new JPanel(new GridBagLayout()); canvas.setBackground(new Color(248, 250, 252));
+            canvas.setBorder(new EmptyBorder(28, 24, 28, 24));
+
+            JPanel content = new JPanel(); content.setOpaque(false); content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
+            content.setAlignmentX(Component.CENTER_ALIGNMENT);
+            JPanel branding = new JPanel(); branding.setOpaque(false); branding.setLayout(new BoxLayout(branding, BoxLayout.Y_AXIS));
+            branding.setAlignmentX(Component.CENTER_ALIGNMENT);
+            JLabel brandIcon = new JLabel("✦", SwingConstants.CENTER); brandIcon.setOpaque(true); brandIcon.setBackground(new Color(19, 62, 43));
+            brandIcon.setForeground(Color.WHITE); brandIcon.setFont(new Font("Segoe UI", Font.BOLD, 25)); brandIcon.setPreferredSize(new Dimension(54, 54));
+            brandIcon.setMaximumSize(new Dimension(54, 54)); brandIcon.setAlignmentX(Component.CENTER_ALIGNMENT);
+            brandIcon.putClientProperty(FlatClientProperties.STYLE, "arc: 16;");
+            JLabel brandTitle = new JLabel("Ayam Basah Inventory"); brandTitle.setFont(new Font("Segoe UI", Font.BOLD, 22));
+            brandTitle.setForeground(new Color(25, 43, 33)); brandTitle.setAlignmentX(Component.CENTER_ALIGNMENT);
+            JLabel brandSubtitle = new JLabel("Sistem Manajemen Inventori & Gudang F&B"); brandSubtitle.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+            brandSubtitle.setForeground(new Color(112, 124, 116)); brandSubtitle.setAlignmentX(Component.CENTER_ALIGNMENT);
+            branding.add(brandIcon); branding.add(Box.createVerticalStrut(12)); branding.add(brandTitle);
+            branding.add(Box.createVerticalStrut(5)); branding.add(brandSubtitle);
+            content.add(branding); content.add(Box.createVerticalStrut(24));
+
+            JPanel card = new JPanel(new GridBagLayout()); card.setBackground(Color.WHITE);
+            card.putClientProperty(FlatClientProperties.STYLE, "arc: 20; background: #FFFFFF; borderColor: #E2E8F0;");
+            card.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(new Color(226, 232, 240), 1, true),
+                    new EmptyBorder(24, 26, 22, 26)));
+            JPanel formColumn = new JPanel(); formColumn.setOpaque(false);
+            formColumn.setLayout(new BoxLayout(formColumn, BoxLayout.Y_AXIS));
+            formColumn.setMinimumSize(new Dimension(360, 0));
+            formColumn.setMaximumSize(new Dimension(360, Integer.MAX_VALUE));
+            formColumn.setAlignmentX(Component.CENTER_ALIGNMENT);
+            JLabel heading = new JLabel("Masuk ke Akun"); heading.setForeground(new Color(24, 38, 29));
+            heading.setFont(new Font("Segoe UI", Font.BOLD, 21)); heading.setAlignmentX(Component.LEFT_ALIGNMENT);
+            JLabel description = new JLabel("<html><div style='width:340px'>Masukkan username atau email dan kata sandi Anda untuk melanjutkan.</div></html>");
+            description.setForeground(new Color(112, 124, 116)); description.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+            description.setAlignmentX(Component.LEFT_ALIGNMENT);
+            formColumn.add(heading); addLoginGap(formColumn, 6); formColumn.add(description); addLoginGap(formColumn, 22);
+
+            JLabel usernameLabel = loginLabel("Email atau Username"); usernameLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+            JTextField username = new JTextField(25); username.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT,
+                    "warehouse atau manager@ayambasah.id");
+            JPanel usernameField = loginInput("♙", username); usernameField.setAlignmentX(Component.LEFT_ALIGNMENT);
+            formColumn.add(usernameLabel); addLoginGap(formColumn, 7); formColumn.add(usernameField); addLoginGap(formColumn, 16);
+
+            JLabel passwordLabel = loginLabel("Kata Sandi"); passwordLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+            JPasswordField password = new JPasswordField(25); password.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Masukkan kata sandi");
+            JPanel passwordInput = loginInput("▣", password);
+            char echo = password.getEchoChar();
+            JButton eye = new JButton("◉"); eye.setFocusable(false); eye.setBorderPainted(false); eye.setContentAreaFilled(false);
+            eye.setForeground(new Color(112, 124, 116)); eye.setToolTipText("Tampilkan/sembunyikan kata sandi");
+            eye.addActionListener(event -> password.setEchoChar(password.getEchoChar() == 0 ? echo : (char) 0));
+            passwordInput.add(eye, BorderLayout.EAST); passwordInput.setAlignmentX(Component.LEFT_ALIGNMENT);
+            formColumn.add(passwordLabel); addLoginGap(formColumn, 7); formColumn.add(passwordInput); addLoginGap(formColumn, 13);
+
+            JPanel options = new JPanel(new BorderLayout()); options.setOpaque(false); options.setAlignmentX(Component.LEFT_ALIGNMENT);
+            options.setPreferredSize(new Dimension(360, 28)); options.setMaximumSize(new Dimension(360, 28));
+            JCheckBox remember = new JCheckBox("Ingat saya"); remember.setOpaque(false); remember.setForeground(new Color(255, 255, 255));
+            remember.setFont(new Font("Segoe UI", Font.PLAIN, 12)); remember.setToolTipText("Preferensi ingat saya belum tersedia.");
+            options.add(remember, BorderLayout.WEST);
+            formColumn.add(options); addLoginGap(formColumn, 20);
+
+            JButton submit = new JButton("<html><span style='color:#FFFFFF;'>Masuk ke Dashboard</span></html>");
+            Color primaryGreen = new Color(17, 61, 46);
+            Color hoverGreen = new Color(23, 75, 57);
+            Color pressedGreen = new Color(13, 48, 36);
+            submit.setBackground(primaryGreen); submit.setForeground(Color.WHITE); submit.setFont(new Font("Segoe UI", Font.BOLD, 14));
+            submit.setAlignmentX(Component.LEFT_ALIGNMENT); submit.setPreferredSize(new Dimension(360, 46));
+            submit.setMaximumSize(new Dimension(360, 46));
+            submit.putClientProperty(FlatClientProperties.STYLE,
+                    "arc: 12; focusWidth: 0; background: #113D2E; foreground: #FFFFFF; hoverBackground: #174B39; pressedBackground: #0D3024;");
+            submit.setBorder(new EmptyBorder(12, 16, 12, 16));
+            submit.setContentAreaFilled(true); submit.setOpaque(true); submit.setRolloverEnabled(true);
+            submit.getModel().addChangeListener(event -> {
+                var model = submit.getModel();
+                submit.setBackground(model.isPressed() ? pressedGreen : model.isRollover() ? hoverGreen : primaryGreen);
+            });
+            boolean[] submitted = {false};
+            submit.addActionListener(event -> { submitted[0] = true; dialog.dispose(); });
+            formColumn.add(submit); addLoginGap(formColumn, 17);
+            JSeparator divider = new JSeparator(); divider.setForeground(new Color(230, 235, 231)); divider.setAlignmentX(Component.LEFT_ALIGNMENT);
+            divider.setMaximumSize(new Dimension(360, 2));
+            formColumn.add(divider); addLoginGap(formColumn, 13);
+            JLabel note = new JLabel("<html><div style='text-align:center;width:340px'>♧ &nbsp; Hak akses disesuaikan otomatis berdasarkan peran akun (Manajer Operasional atau Kepala Gudang).</div></html>", SwingConstants.CENTER);
+            note.setForeground(new Color(112, 124, 116)); note.setFont(new Font("Segoe UI", Font.PLAIN, 10));
+            note.setAlignmentX(Component.LEFT_ALIGNMENT); formColumn.add(note);
+
+            Dimension formSize = formColumn.getPreferredSize();
+            formColumn.setPreferredSize(new Dimension(360, formSize.height));
+            GridBagConstraints formConstraints = new GridBagConstraints();
+            formConstraints.gridx = 0; formConstraints.gridy = 0; formConstraints.anchor = GridBagConstraints.CENTER;
+            card.add(formColumn, formConstraints);
+            Dimension cardSize = card.getPreferredSize();
+            card.setPreferredSize(new Dimension(440, cardSize.height));
+            card.setMaximumSize(new Dimension(440, Integer.MAX_VALUE));
+            card.setAlignmentX(Component.CENTER_ALIGNMENT);
+            content.add(card);
+            GridBagConstraints constraints = new GridBagConstraints(); constraints.gridx = 0; constraints.gridy = 0;
+            constraints.anchor = GridBagConstraints.CENTER; constraints.fill = GridBagConstraints.NONE;
+            constraints.weightx = 1; constraints.weighty = 1;
+            canvas.add(content, constraints);
+            dialog.setContentPane(canvas); dialog.getRootPane().setDefaultButton(submit);
+            dialog.setResizable(false); dialog.pack();
+            dialog.setMinimumSize(new Dimension(520, 680));
+            dialog.setSize(Math.max(dialog.getWidth(), 520), Math.max(dialog.getHeight(), 680));
+            dialog.setLocationRelativeTo(null); dialog.setVisible(true);
+            if (!submitted[0]) return null;
             User user = users.findByUsername(username.getText().trim()).orElse(null);
             if (user != null && user.isEnabled()
                     && passwordEncoder.matches(new String(password.getPassword()), user.getPassword())) {
@@ -152,6 +275,28 @@ public class SwingDesktopRunner implements ApplicationRunner {
                     JOptionPane.WARNING_MESSAGE);
         }
         return null;
+    }
+
+    private static JLabel loginLabel(String text) {
+        JLabel label = new JLabel(text); label.setForeground(new Color(48, 62, 53));
+        label.setFont(new Font("Segoe UI", Font.BOLD, 12)); return label;
+    }
+
+    private static void addLoginGap(JPanel column, int height) {
+        Box.Filler gap = (Box.Filler) Box.createRigidArea(new Dimension(0, height));
+        gap.setAlignmentX(Component.LEFT_ALIGNMENT);
+        column.add(gap);
+    }
+
+    private static JPanel loginInput(String iconText, JComponent input) {
+        JPanel panel = new JPanel(new BorderLayout(9, 0)); panel.setBackground(Color.WHITE);
+        panel.putClientProperty(FlatClientProperties.STYLE, "arc: 10; background: #FFFFFF; borderColor: #DCE4DE;");
+        panel.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(new Color(220, 228, 222), 1, true),
+                new EmptyBorder(3, 11, 3, 9)));
+        JLabel icon = new JLabel(iconText); icon.setForeground(new Color(111, 126, 116)); icon.setFont(new Font("Segoe UI Symbol", Font.PLAIN, 16));
+        input.setBorder(BorderFactory.createEmptyBorder(9, 0, 9, 0)); input.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        panel.add(icon, BorderLayout.WEST); panel.add(input, BorderLayout.CENTER); panel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 46));
+        return panel;
     }
 
     private static JPanel formPanel() {

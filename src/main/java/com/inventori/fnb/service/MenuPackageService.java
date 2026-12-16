@@ -28,6 +28,9 @@ public class MenuPackageService {
         this.items = items;
     }
 
+    @Transactional(readOnly = true)
+    public List<MenuPackage> activePackages() { return packages.findAllByActiveTrueOrderByNameAsc(); }
+
     @Transactional
     public MenuPackage saveRecipe(Long id, String name, List<String> itemIds, List<BigDecimal> quantities) {
         if (name == null || name.isBlank() || name.trim().length() > 100) throw new IllegalArgumentException("Nama menu wajib diisi, maksimal 100 karakter.");
@@ -36,7 +39,7 @@ public class MenuPackageService {
         }
 
         MenuPackage recipe = id == null ? new MenuPackage(name.trim()) : packages.findByIdWithComponents(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Menu paket tidak ditemukan."));
+                .orElseThrow(() -> new ResourceNotFoundException("Menu Resep tidak ditemukan."));
         Map<String, PackageComponent> existing = new HashMap<>();
         recipe.getComponents().forEach(component -> existing.put(component.getItem().getId(), component));
         Set<String> submittedItems = new HashSet<>();
@@ -74,7 +77,7 @@ public class MenuPackageService {
     @Transactional
     public void deleteRecipe(Long id) {
         MenuPackage recipe = packages.findByIdWithComponents(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Menu paket tidak ditemukan."));
+                .orElseThrow(() -> new ResourceNotFoundException("Menu Resep tidak ditemukan."));
         recipe.clearComponents();
         packages.delete(recipe);
         packages.flush();

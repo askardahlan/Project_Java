@@ -2,6 +2,7 @@ package com.inventori.fnb.entity;
 
 import jakarta.persistence.*;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 @Entity
 @Table(name = "items")
@@ -30,6 +31,8 @@ public class Item {
     private boolean active = true;
     @Column(name = "image_path", length = 255)
     private String imagePath;
+    @Column(name = "default_expired_date")
+    private LocalDate defaultExpiryDate;
 
     protected Item() {}
     public Item(String sku, String name, Category category, String baseUnit, String conversionUnit,
@@ -52,6 +55,8 @@ public class Item {
     public boolean isActive() { return active; }
     public String getImagePath() { return imagePath; }
     public void setImagePath(String imagePath) { this.imagePath = imagePath; }
+    public LocalDate getDefaultExpiryDate() { return defaultExpiryDate; }
+    public void setDefaultExpiryDate(LocalDate defaultExpiryDate) { this.defaultExpiryDate = defaultExpiryDate; }
     public void update(String sku, String name, Category category, String baseUnit, String conversionUnit,
                        BigDecimal conversionFactor, BigDecimal minStock, boolean perishable) {
         if (!this.sku.equals(sku)) throw new IllegalArgumentException("SKU tidak dapat diubah karena menjadi kunci barang.");

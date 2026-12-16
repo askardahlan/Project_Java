@@ -137,17 +137,19 @@ public class InventoryService {
 
     @Transactional
     public List<StockMovement> issueManual(String itemId, BigDecimal quantity, String reference) {
-        return issueManual(itemId, quantity, reference, null);
+        return issueManual(itemId, quantity, "N/A", reference);
     }
 
     @Transactional
-    public List<StockMovement> issueManual(String itemId, BigDecimal quantity, String reference, String reason) {
+    public List<StockMovement> issueManual(String itemId, BigDecimal quantity, String nomorStruk, String noMeja) {
         BigDecimal amount = quantity3(quantity, "Jumlah barang keluar");
         if (amount.signum() <= 0) throw new IllegalArgumentException("Jumlah barang keluar harus lebih dari nol");
-        requireLength(reference, 200, "Referensi barang keluar");
-        requireLength(reason, 40, "Alasan barang keluar");
+        if (nomorStruk == null || nomorStruk.isBlank()) throw new IllegalArgumentException("Nomor struk wajib diisi.");
+        if (noMeja == null || noMeja.isBlank()) throw new IllegalArgumentException("No_meja wajib diisi.");
+        requireLength(nomorStruk.trim(), 80, "Nomor struk");
+        requireLength(noMeja.trim(), 40, "No_meja");
         return consumeByFefo(Map.of(itemId, amount),
-                StockMovement.Type.OUT_MANUAL, reference, reason);
+                StockMovement.Type.OUT_MANUAL, noMeja.trim(), nomorStruk.trim());
     }
 
     @Transactional
@@ -223,7 +225,10 @@ public class InventoryService {
             BigDecimal allocated = remaining.min(batch.getRemainingQty());
             batch.deduct(allocated);
             BigDecimal signedQuantity = allocated.negate();
-            result.add(movements.save(new StockMovement(ingredient, batch, type, signedQuantity, reference, reason)));
+            StockMovement movement = type == StockMovement.Type.OUT_MANUAL
+                    ? new StockMovement(ingredient, batch, type, signedQuantity, null, null, reason, reference)
+                    : new StockMovement(ingredient, batch, type, signedQuantity, reference, reason);
+            result.add(movements.save(movement));
             remaining = remaining.subtract(allocated);
         }
         if (remaining.signum() > 0) throw new InsufficientStockException("Stok batch tidak mencukupi.");

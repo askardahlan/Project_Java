@@ -177,11 +177,13 @@ public class ReportExportService {
         List<StockMovement> rows = movements.findAllByOrderByCreatedAtDesc();
         try (ByteArrayOutputStream bytes = new ByteArrayOutputStream();
              CSVWriter writer = new CSVWriter(new OutputStreamWriter(bytes, StandardCharsets.UTF_8))) {
-            writer.writeNext(new String[]{"id", "item", "batch", "type", "quantity", "reference", "created_at"});
+            writer.writeNext(new String[]{"id", "item", "batch", "type", "quantity", "nomor_struk", "no_meja", "reference", "reason", "created_at"});
             for (StockMovement row : rows) writer.writeNext(new String[]{
                     String.valueOf(row.getId()), row.getItem().getName(),
                     row.getBatch() == null ? "" : row.getBatch().getBatchNumber(), row.getType().name(),
-                    row.getQuantity().toPlainString(), row.getReference() == null ? "" : row.getReference(), row.getCreatedAt().toString()
+                    row.getQuantity().toPlainString(), row.getNomorStruk() == null ? "" : row.getNomorStruk(),
+                    row.getNoMeja() == null ? "" : row.getNoMeja(), row.getReference() == null ? "" : row.getReference(),
+                    row.getReason() == null ? "" : row.getReason(), row.getCreatedAt().toString()
             });
             writer.flush();
             return bytes.toByteArray();
