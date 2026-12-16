@@ -183,7 +183,7 @@ public class SwingDesktopRunner implements ApplicationRunner {
             content.add(branding); content.add(Box.createVerticalStrut(24));
 
             JPanel card = new JPanel(new GridBagLayout()); card.setBackground(Color.WHITE);
-            card.putClientProperty(FlatClientProperties.STYLE, "arc: 20; background: #FFFFFF; borderColor: #E2E8F0;");
+            card.putClientProperty(FlatClientProperties.STYLE, "arc: 20; background: #FFFFFF;");
             card.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(new Color(226, 232, 240), 1, true),
                     new EmptyBorder(24, 26, 22, 26)));
             JPanel formColumn = new JPanel(); formColumn.setOpaque(false);
@@ -290,7 +290,7 @@ public class SwingDesktopRunner implements ApplicationRunner {
 
     private static JPanel loginInput(String iconText, JComponent input) {
         JPanel panel = new JPanel(new BorderLayout(9, 0)); panel.setBackground(Color.WHITE);
-        panel.putClientProperty(FlatClientProperties.STYLE, "arc: 10; background: #FFFFFF; borderColor: #DCE4DE;");
+        panel.putClientProperty(FlatClientProperties.STYLE, "arc: 10; background: #FFFFFF;");
         panel.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(new Color(220, 228, 222), 1, true),
                 new EmptyBorder(3, 11, 3, 9)));
         JLabel icon = new JLabel(iconText); icon.setForeground(new Color(111, 126, 116)); icon.setFont(new Font("Segoe UI Symbol", Font.PLAIN, 16));

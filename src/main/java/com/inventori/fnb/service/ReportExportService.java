@@ -63,9 +63,9 @@ public class ReportExportService {
     @Transactional(readOnly = true)
     public byte[] incomingGoodsCsv(LocalDate startDate, LocalDate endDate, String itemSku, Long supplierId) {
         var rows = incomingGoods(startDate, endDate, itemSku, supplierId);
-        return csv(new String[]{"sku", "nama_barang", "nomor_batch", "jumlah", "satuan", "supplier",
+        return csv(new String[]{"sku", "nama_barang", "jumlah", "satuan", "supplier",
                         "harga_beli", "tanggal_kedaluwarsa", "tanggal_masuk"},
-                rows.stream().map(row -> new String[]{row.sku(), row.itemName(), row.batchNumber(),
+                rows.stream().map(row -> new String[]{row.sku(), row.itemName(),
                         row.quantity().toPlainString(), row.unit(), row.supplier(), row.purchasePrice().toPlainString(),
                         row.expiryDate(), row.entryDate()}).toList(), false);
     }
@@ -76,8 +76,8 @@ public class ReportExportService {
         String period = startDate == null || endDate == null ? "Semua tanggal (" + LocalDate.now().getYear() + ")"
                 : formatDate(startDate) + " – " + formatDate(endDate);
         return pdf("Laporan Barang Masuk | " + period,
-                new String[]{"SKU", "Barang", "Batch", "Jumlah", "Satuan", "Supplier", "Harga", "Kedaluwarsa", "Tanggal masuk"},
-                rows.stream().map(row -> new String[]{row.sku(), row.itemName(), row.batchNumber(),
+                new String[]{"SKU", "Barang", "Jumlah", "Satuan", "Supplier", "Harga", "Kedaluwarsa", "Tanggal masuk"},
+                rows.stream().map(row -> new String[]{row.sku(), row.itemName(),
                         row.quantity().toPlainString(), row.unit(), row.supplier(), row.purchasePrice().toPlainString(),
                         row.expiryDate(), row.entryDate()}).toList());
     }
@@ -92,7 +92,7 @@ public class ReportExportService {
     }
 
     @Transactional(readOnly = true)
-    public List<ItemBatch> expiringBatches(int days) {
+    public List<ItemBatch> expiringItems(int days) {
         if (!List.of(7, 14, 30).contains(days)) throw new IllegalArgumentException("Rentang hari harus 7, 14, atau 30");
         return batches.findByRemainingQtyGreaterThanAndExpiredDateLessThanEqualOrderByExpiredDateAscIdAsc(
                 java.math.BigDecimal.ZERO, LocalDate.now().plusDays(days));
@@ -107,9 +107,9 @@ public class ReportExportService {
 
     @Transactional(readOnly = true)
     public byte[] expiringCsv(int days) {
-        var rows = expiringBatches(days);
-        return csv(new String[]{"batch", "sku", "barang", "sisa_stok", "satuan", "tanggal_kadaluarsa", "status"}, rows.stream()
-                .map(batch -> new String[]{batch.getBatchNumber(), batch.getItem().getSku(), batch.getItem().getName(),
+        var rows = expiringItems(days);
+        return csv(new String[]{"sku", "barang", "sisa_stok", "satuan", "tanggal_kadaluarsa", "status"}, rows.stream()
+                .map(batch -> new String[]{batch.getItem().getSku(), batch.getItem().getName(),
                         batch.getRemainingQty().toPlainString(), batch.getItem().getBaseUnit(), String.valueOf(batch.getExpiredDate()),
                         batch.getExpiredDate().isBefore(LocalDate.now()) ? "EXPIRED" : "EXPIRING"}).toList(), false);
     }
@@ -125,11 +125,11 @@ public class ReportExportService {
 
     @Transactional(readOnly = true)
     public byte[] expiringPdf(int days) {
-        var rows = expiringBatches(days);
+        var rows = expiringItems(days);
         LocalDate startDate = LocalDate.now();
-        return pdf("Laporan Batch Kedaluwarsa | " + formatDate(startDate) + " - " + formatDate(startDate.plusDays(days)),
-                new String[]{"Batch", "SKU", "Barang", "Sisa stok", "Satuan", "Kedaluwarsa", "Status"},
-                rows.stream().map(batch -> new String[]{batch.getBatchNumber(), batch.getItem().getSku(), batch.getItem().getName(),
+        return pdf("Laporan Barang Mendekati Kedaluwarsa | " + formatDate(startDate) + " - " + formatDate(startDate.plusDays(days)),
+                new String[]{"SKU", "Barang", "Sisa stok", "Satuan", "Kedaluwarsa", "Status"},
+                rows.stream().map(batch -> new String[]{batch.getItem().getSku(), batch.getItem().getName(),
                         batch.getRemainingQty().toPlainString(), batch.getItem().getBaseUnit(), String.valueOf(batch.getExpiredDate()),
                         batch.getExpiredDate().isBefore(LocalDate.now()) ? "EXPIRED" : "EXPIRING"}).toList());
     }
@@ -177,10 +177,9 @@ public class ReportExportService {
         List<StockMovement> rows = movements.findAllByOrderByCreatedAtDesc();
         try (ByteArrayOutputStream bytes = new ByteArrayOutputStream();
              CSVWriter writer = new CSVWriter(new OutputStreamWriter(bytes, StandardCharsets.UTF_8))) {
-            writer.writeNext(new String[]{"id", "item", "batch", "type", "quantity", "nomor_struk", "no_meja", "reference", "reason", "created_at"});
+            writer.writeNext(new String[]{"id", "sku", "item", "type", "quantity", "nomor_struk", "no_meja", "reference", "reason", "created_at"});
             for (StockMovement row : rows) writer.writeNext(new String[]{
-                    String.valueOf(row.getId()), row.getItem().getName(),
-                    row.getBatch() == null ? "" : row.getBatch().getBatchNumber(), row.getType().name(),
+                    String.valueOf(row.getId()), row.getItem().getSku(), row.getItem().getName(), row.getType().name(),
                     row.getQuantity().toPlainString(), row.getNomorStruk() == null ? "" : row.getNomorStruk(),
                     row.getNoMeja() == null ? "" : row.getNoMeja(), row.getReference() == null ? "" : row.getReference(),
                     row.getReason() == null ? "" : row.getReason(), row.getCreatedAt().toString()
@@ -201,12 +200,12 @@ public class ReportExportService {
             document.open();
             document.add(new Paragraph("Laporan Mutasi Stok"));
             document.add(new Paragraph("Dibuat: " + Instant.now()));
-            PdfPTable table = new PdfPTable(new float[]{1, 3, 2, 2, 2, 3});
-            for (String heading : new String[]{"ID", "Barang", "Batch", "Jenis", "Qty", "Waktu"}) table.addCell(heading);
+            PdfPTable table = new PdfPTable(new float[]{1, 1, 3, 2, 2, 3});
+            for (String heading : new String[]{"ID", "SKU", "Barang", "Jenis", "Qty", "Waktu"}) table.addCell(heading);
             for (StockMovement row : rows) {
                 table.addCell(String.valueOf(row.getId()));
+                table.addCell(row.getItem().getSku());
                 table.addCell(row.getItem().getName());
-                table.addCell(row.getBatch() == null ? "-" : row.getBatch().getBatchNumber());
                 table.addCell(row.getType().name());
                 table.addCell(row.getQuantity().toPlainString());
                 table.addCell(row.getCreatedAt().toString());

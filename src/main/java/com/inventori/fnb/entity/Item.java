@@ -21,6 +21,8 @@ public class Item {
     private String conversionUnit;
     @Column(name = "conversion_factor", nullable = false, precision = 14, scale = 3)
     private BigDecimal conversionFactor = BigDecimal.ONE;
+    @Column(name = "unit_price", nullable = false, precision = 14, scale = 2)
+    private BigDecimal unitPrice = BigDecimal.ZERO;
     @Column(name = "current_stock", nullable = false, precision = 14, scale = 3)
     private BigDecimal currentStock = BigDecimal.ZERO;
     @Column(name = "min_stock", nullable = false, precision = 14, scale = 3)
@@ -48,6 +50,8 @@ public class Item {
     public String getBaseUnit() { return QuantityUnit.canonicalBaseUnit(baseUnit); }
     public String getConversionUnit() { return conversionUnit; }
     public BigDecimal getConversionFactor() { return conversionFactor; }
+    public BigDecimal getUnitPrice() { return unitPrice; }
+    public void setUnitPrice(BigDecimal unitPrice) { this.unitPrice = unitPrice; }
     public BigDecimal getCurrentStock() { return currentStock; }
     public BigDecimal getMinStock() { return minStock; }
     public BigDecimal getMinimumStock() { return minStock; }

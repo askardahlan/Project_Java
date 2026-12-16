@@ -14,6 +14,7 @@ import com.inventori.fnb.repository.ItemBatchRepository;
 import com.inventori.fnb.repository.MenuPackageRepository;
 import com.inventori.fnb.repository.StockMovementRepository;
 import com.inventori.fnb.repository.SupplierRepository;
+import com.inventori.fnb.repository.SupplierItemPriceRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
@@ -32,10 +33,13 @@ public class InventoryService {
     private final MenuPackageRepository recipes;
     private final ItemBatchRepository batches;
     private final SupplierRepository suppliers;
+    private final SupplierItemPriceRepository supplierPrices;
 
     public InventoryService(ItemRepository items, StockMovementRepository movements,
-                            MenuPackageRepository recipes, ItemBatchRepository batches, SupplierRepository suppliers) {
-        this.items = items; this.movements = movements; this.recipes = recipes; this.batches = batches; this.suppliers = suppliers;
+                            MenuPackageRepository recipes, ItemBatchRepository batches, SupplierRepository suppliers,
+                            SupplierItemPriceRepository supplierPrices) {
+        this.items = items; this.movements = movements; this.recipes = recipes; this.batches = batches;
+        this.suppliers = suppliers; this.supplierPrices = supplierPrices;
     }
 
     @Transactional
@@ -102,11 +106,17 @@ public class InventoryService {
     }
 
     @Transactional
+    public StockMovement receive(String id, Long supplierId, BigDecimal quantity, BigDecimal purchasePrice,
+                                 LocalDate expiredDate, String reference, String referenceDocumentPath) {
+        String batchNumber = "B-" + UUID.randomUUID().toString().substring(0, 12).toUpperCase();
+        return receive(id, supplierId, batchNumber, quantity, purchasePrice, expiredDate, reference, referenceDocumentPath);
+    }
+
+    @Transactional
     public StockMovement receive(String id, Long supplierId, String batchNumber, BigDecimal quantity, BigDecimal purchasePrice,
                                  LocalDate expiredDate, String reference, String referenceDocumentPath) {
         quantity = quantity3(quantity, "Jumlah penerimaan");
         if (quantity.signum() <= 0) throw new IllegalArgumentException("Jumlah harus lebih dari nol");
-        if (purchasePrice == null || purchasePrice.signum() < 0) throw new IllegalArgumentException("Harga beli tidak valid");
         if (batchNumber == null || batchNumber.isBlank()) throw new IllegalArgumentException("Nomor batch wajib diisi");
         requireLength(batchNumber.trim(), 80, "Nomor batch");
         requireLength(reference, 200, "Referensi penerimaan");
@@ -114,6 +124,12 @@ public class InventoryService {
         if (purchasePrice.precision() - purchasePrice.scale() > 12) throw new IllegalArgumentException("Harga beli melebihi batas kolom database.");
         Item ingredient = lockItem(id);
         Supplier supplier = supplierId == null ? null : suppliers.findById(supplierId).orElseThrow(() -> new ResourceNotFoundException("Supplier tidak ditemukan"));
+        if (purchasePrice == null) {
+            purchasePrice = supplierId == null ? ingredient.getUnitPrice()
+                    : supplierPrices.findBySupplier_IdAndItem_Sku(supplierId, ingredient.getSku())
+                    .map(com.inventori.fnb.entity.SupplierItemPrice::getUnitPrice).orElse(ingredient.getUnitPrice());
+        }
+        if (purchasePrice.signum() < 0) throw new IllegalArgumentException("Harga beli tidak valid");
         if (ingredient.isPerishable() && expiredDate == null) throw new IllegalArgumentException("Tanggal kadaluarsa wajib untuk barang perishable");
         ItemBatch batch = batches.save(new ItemBatch(ingredient, supplier, batchNumber.trim(), quantity,
                 purchasePrice.setScale(2, RoundingMode.HALF_UP), expiredDate, referenceDocumentPath));

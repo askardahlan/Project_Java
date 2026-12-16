@@ -7,7 +7,7 @@ import java.time.LocalDate;
 
 public record DashboardAlert(String itemId, String kind, String message, Instant createdAt, String itemName,
                               BigDecimal currentStock, BigDecimal minimumStock, String unit,
-                              String batchNumber, LocalDate expiredDate) {
+                              LocalDate expiredDate) {
     public static DashboardAlert from(AlertNotification alert) {
         var item = alert.getItem();
         var batch = alert.getBatch();
@@ -16,7 +16,6 @@ public record DashboardAlert(String itemId, String kind, String message, Instant
                 item == null ? null : item.getCurrentStock(),
                 item == null ? null : item.getMinimumStock(),
                 item == null ? null : item.getBaseUnit(),
-                batch == null ? null : batch.getBatchNumber(),
                 batch == null ? null : batch.getExpiredDate());
     }
 }

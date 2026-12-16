@@ -41,7 +41,12 @@ public class LowStockEmailService {
             throw new IllegalStateException("Stok barang sudah tidak berada di bawah batas minimum.");
         }
 
-        sendAllLowStockWarnings();
+        sendEmail("Peringatan stok menipis: " + item.getName(), summaryHtml(List.of(item)), item.getSku());
+    }
+
+    public boolean isConfigured() {
+        return apiKey != null && !apiKey.isBlank() && from != null && !from.isBlank()
+                && recipient != null && !recipient.isBlank();
     }
 
     public int sendAllLowStockWarnings() {

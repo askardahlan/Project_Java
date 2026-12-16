@@ -46,9 +46,25 @@ public class MasterDataService {
 
     @Transactional
     public Item createItem(String sku, String name, Item.Category category, String baseUnit,
+                           BigDecimal minimumStock, boolean perishable, BigDecimal unitPrice) {
+        Item item = inventoryService.createItem(sku, name, category, baseUnit, minimumStock, perishable);
+        item.setUnitPrice(normalizePrice(unitPrice == null ? BigDecimal.ZERO : unitPrice));
+        return item;
+    }
+
+    @Transactional
+    public Item createItem(String sku, String name, Item.Category category, String baseUnit,
                            BigDecimal minimumStock, boolean perishable, String imagePath) {
         Item item = inventoryService.createItem(sku, name, category, baseUnit, minimumStock, perishable);
         item.setImagePath(imagePath);
+        return item;
+    }
+
+    @Transactional
+    public Item createItem(String sku, String name, Item.Category category, String baseUnit, String conversionUnit,
+                           BigDecimal conversionFactor, BigDecimal minimumStock, boolean perishable, BigDecimal unitPrice) {
+        Item item = createItem(sku, name, category, baseUnit, conversionUnit, conversionFactor, minimumStock, perishable);
+        item.setUnitPrice(normalizePrice(unitPrice == null ? BigDecimal.ZERO : unitPrice));
         return item;
     }
 
@@ -90,10 +106,27 @@ public class MasterDataService {
     }
 
     @Transactional
+    public Item updateItem(String sku, String name, Item.Category category, String baseUnit,
+                           BigDecimal minimumStock, boolean perishable, BigDecimal unitPrice) {
+        Item item = updateItem(sku, name, category, baseUnit, minimumStock, perishable);
+        if (unitPrice != null) item.setUnitPrice(normalizePrice(unitPrice));
+        return item;
+    }
+
+    @Transactional
     public Item updateItem(String id, String sku, String name, Item.Category category, String baseUnit,
                            String conversionUnit, BigDecimal conversionFactor, BigDecimal minimumStock, boolean perishable) {
         Item item = items.findById(id).orElseThrow(() -> new ResourceNotFoundException("Barang tidak ditemukan"));
         item.update(sku, name, category, baseUnit, conversionUnit, conversionFactor, minimumStock, perishable);
+        return item;
+    }
+
+    @Transactional
+    public Item updateItem(String id, String sku, String name, Item.Category category, String baseUnit,
+                           String conversionUnit, BigDecimal conversionFactor, BigDecimal minimumStock,
+                           boolean perishable, BigDecimal unitPrice) {
+        Item item = updateItem(id, sku, name, category, baseUnit, conversionUnit, conversionFactor, minimumStock, perishable);
+        if (unitPrice != null) item.setUnitPrice(normalizePrice(unitPrice));
         return item;
     }
 
@@ -108,7 +141,7 @@ public class MasterDataService {
         if (name == null || name.isBlank()) throw new IllegalArgumentException("Nama pemasok wajib diisi");
         requireLength(name.trim(), 80, "Nama supplier");
         requireLength(contactName, 100, "Nama kontak");
-        requireLength(phone, 40, "Telepon");
+        validatePhone(phone);
         email = requireGmailEmail(email);
         requireLength(email, 160, "Email");
         if (leadTimeDays < 0) throw new IllegalArgumentException("Lead time tidak boleh negatif");
@@ -124,7 +157,7 @@ public class MasterDataService {
         if (name == null || name.isBlank() || leadTimeDays < 0) throw new IllegalArgumentException("Data supplier tidak valid");
         requireLength(name.trim(), 80, "Nama supplier");
         requireLength(contact, 100, "Nama kontak");
-        requireLength(phone, 40, "Telepon");
+        validatePhone(phone);
         email = requireGmailEmail(email);
         requireLength(email, 160, "Email");
         supplier.update(name.trim(), contact, phone, email, leadTimeDays);
@@ -158,5 +191,23 @@ public class MasterDataService {
             throw new IllegalArgumentException("Email harus berupa alamat Gmail yang valid dan berakhiran @gmail.com.");
         }
         return value;
+    }
+
+    private void validatePhone(String phone) {
+        if (phone == null || phone.isBlank()) return;
+        if (!Pattern.matches("^[0-9]{1,15}$", phone.trim())) {
+            throw new IllegalArgumentException("Nomor telepon hanya boleh berisi angka dan maksimal 15 digit.");
+        }
+    }
+
+    private BigDecimal normalizePrice(BigDecimal price) {
+        if (price == null || price.signum() < 0) throw new IllegalArgumentException("Harga satuan tidak boleh negatif.");
+        try {
+            BigDecimal normalized = price.setScale(2, RoundingMode.UNNECESSARY);
+            if (normalized.precision() - normalized.scale() > 12) throw new IllegalArgumentException("Harga satuan melebihi batas kolom database.");
+            return normalized;
+        } catch (ArithmeticException exception) {
+            throw new IllegalArgumentException("Harga satuan maksimal memiliki 2 angka desimal.");
+        }
     }
 }

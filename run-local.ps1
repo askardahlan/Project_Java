@@ -20,9 +20,18 @@ $defaults = @{
     DB_USERNAME = 'root'
     DB_PASSWORD = ''
     APP_DESKTOP_ENABLED = 'true'
+    DEMO_USERNAME = 'demo'
+    DEMO_PASSWORD = 'Demo12345!'
     RESEND_API_KEY = ''
     RESEND_FROM = 'onboarding@resend.dev'
-    RESEND_TO = 'askardahlan08@gmail.com'
+    RESEND_TO = ''
+    ALERT_EMAIL_TO = ''
+    SMTP_HOST = 'localhost'
+    SMTP_PORT = '1025'
+    SMTP_USERNAME = ''
+    SMTP_PASSWORD = ''
+    SMTP_AUTH = 'false'
+    SMTP_STARTTLS = 'false'
 }
 $envFile = Join-Path $projectRoot '.env'
 if (Test-Path $envFile) {
@@ -44,7 +53,7 @@ foreach ($key in $defaults.Keys) {
 Push-Location $projectRoot
 try {
     $PSNativeCommandUseErrorActionPreference = $false
-    & $mavenCommand -f $pomPath clean spring-boot:run
+    & $mavenCommand -f $pomPath spring-boot:run
     $mavenExitCode = $LASTEXITCODE
 }
 finally {

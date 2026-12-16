@@ -29,13 +29,15 @@ public class AlertService {
     private final ItemBatchRepository batches;
     private final AlertNotificationRepository alerts;
     private final JavaMailSender mailSender;
+    private final LowStockEmailService lowStockEmail;
     private final String recipient;
 
     public AlertService(ItemRepository items, ItemBatchRepository batches,
                         AlertNotificationRepository alerts, JavaMailSender mailSender,
-                        @Value("${ALERT_EMAIL_TO:}") String recipient) {
+                        LowStockEmailService lowStockEmail,
+                        @Value("${ALERT_EMAIL_TO:${resend.to:}}") String recipient) {
         this.items = items; this.batches = batches; this.alerts = alerts;
-        this.mailSender = mailSender; this.recipient = recipient;
+        this.mailSender = mailSender; this.lowStockEmail = lowStockEmail; this.recipient = recipient;
     }
 
     @Transactional
@@ -58,7 +60,7 @@ public class AlertService {
             currentKeys.add(key);
             long days = ChronoUnit.DAYS.between(today, batch.getExpiredDate());
             AlertNotification.Kind kind = days < 0 ? AlertNotification.Kind.EXPIRED : AlertNotification.Kind.EXPIRING;
-            String message = "Batch " + batch.getBatchNumber() + " untuk " + batch.getItem().getName()
+            String message = batch.getItem().getName()
                     + (days < 0 ? " sudah kedaluwarsa." : " kedaluwarsa dalam " + days + " hari.");
             createIfMissing(existing, new AlertNotification(key, kind, batch.getItem(), batch, message));
         }
@@ -68,6 +70,14 @@ public class AlertService {
     private void createIfMissing(Map<String, AlertNotification> existing, AlertNotification candidate) {
         if (existing.containsKey(candidate.getAlertKey())) return;
         AlertNotification saved = alerts.save(candidate);
+        if (saved.getKind() == AlertNotification.Kind.LOW_STOCK && lowStockEmail.isConfigured()) {
+            try {
+                lowStockEmail.sendLowStockWarning(saved.getItem().getSku());
+                return;
+            } catch (RuntimeException exception) {
+                log.warn("Resend gagal; mencoba jalur SMTP untuk alert {}: {}", saved.getAlertKey(), exception.getMessage());
+            }
+        }
         if (recipient == null || recipient.isBlank()) return;
         try {
             SimpleMailMessage message = new SimpleMailMessage();

@@ -1,20 +1,20 @@
 # Sistem Inventaris F&B — Java Swing
 
-Aplikasi desktop inventaris untuk mencatat barang masuk dan keluar, mengelola master barang/supplier, menjalankan stock opname, mengelola resep menu paket, mencatat order kasir, dan melihat laporan. UI dibuat dengan Java Swing; data disimpan di MariaDB memakai skema [inventory_db.sql](inventory_db.sql). Spring Boot dan JPA menjalankan layanan bisnis sebagai aplikasi desktop non-web.
+Aplikasi desktop inventaris untuk mencatat barang masuk dan keluar, mengelola master barang/supplier, menjalankan stock opname, mengelola resep, mencatat order, dan melihat laporan. UI dibuat dengan Java Swing; data disimpan di MariaDB. Spring Boot dan JPA menjalankan layanan bisnis dan API lokal.
 
 ## Menyiapkan database
 
-1. Jalankan MySQL/MariaDB, misalnya dari XAMPP.
-2. Impor `inventory_db.sql` melalui phpMyAdmin atau jalankan:
+1. Jalankan MySQL/MariaDB, misalnya dari XAMPP. Aplikasi menggunakan database `inventory_db`.
+2. Buat databasenya bila belum tersedia:
 
    ```sh
-   mysql -u root -p < inventory_db.sql
+   mysql -u root -p -e "CREATE DATABASE inventory_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
    ```
 
-   Berkas SQL membuat database `inventory_db` beserta tabel, kategori, dan satuan dasar. Ini skrip inisialisasi yang menghapus lalu membuat ulang tabelnya; cadangkan database lama sebelum mengimpor. Skrip ini tidak menyalin transaksi/master lama dan tidak mengisi barang atau supplier. Tambahkan master barang dan supplier lewat aplikasi setelah database siap.
-3. Pengaturan bawaan memakai `localhost:3306`, user `root`, dan password kosong. Jika berbeda, atur `DB_URL`, `DB_USERNAME`, dan `DB_PASSWORD` di `.env` atau environment.
+   Hibernate membuat tabel entity yang belum ada dan menambahkan kolom entity yang hilang saat aplikasi mulai. Perubahan harga SKU/supplier tersedia sebagai migrasi SQL aditif [V12](src/main/resources/db/migration-mysql/V12__add_master_and_supplier_item_prices.sql).
+3. Pengaturan bawaan memakai `localhost:3306`, user `root`, dan password kosong. Jika berbeda, atur `DB_URL`, `DB_USERNAME`, dan `DB_PASSWORD` di `.env` atau environment. Contoh konfigurasi tersedia di [.env.example](.env.example).
 
-Hibernate memvalidasi skema saat aplikasi dimulai. Flyway tidak dijalankan karena `inventory_db.sql` menjadi sumber skema aktif dan folder migrasi lama ditujukan untuk database sebelumnya.
+Hibernate memakai `ddl-auto=update`; Flyway tidak diaktifkan karena folder migrasi lama mencakup beberapa tahap skema historis. Tinjau dan jalankan migrasi SQL aditif yang sesuai sebelum memakai database lain.
 
 ## Menjalankan aplikasi
 
@@ -26,7 +26,7 @@ Alternatifnya, jalankan dari PowerShell:
 .\run-local.ps1
 ```
 
-Atau jalankan `mvn spring-boot:run`. Aplikasi membuka jendela login Swing setelah berhasil tersambung ke database. Jika database belum memiliki user, aplikasi meminta pembuatan akun administrator pertama. Akun dan role tersimpan pada tabel `users`, `roles`, dan `user_roles`.
+Atau jalankan `mvn spring-boot:run`. Jika belum ada akun demo yang dikonfigurasi, aplikasi membuat `demo` dengan password `Demo12345!` dan role Super Admin, lalu membuka login. Atur `DEMO_USERNAME` dan `DEMO_PASSWORD` sebelum startup untuk mengganti kredensial demo. Akun dan role tersimpan pada tabel `users`, `roles`, dan `user_roles`.
 
 Untuk membuat JAR:
 
@@ -39,14 +39,15 @@ Java 21 atau lebih baru diperlukan. Atur `APP_DESKTOP_ENABLED=false` untuk menja
 
 ## Alur inventaris
 
-- **Barang masuk** memilih barang, dengan supplier opsional, lalu mengisi batch, kuantitas, satuan dasar atau satuan konversi barang, harga beli, tanggal kedaluwarsa, catatan, serta lokasi dokumen opsional. Konversi mengikuti `conversion_factor` barang sebelum sistem membuat `item_batches` dan mutasi `IN`.
-- **Barang keluar** memilih barang dari daftar aktif. Pilihan satuan dan faktor konversinya mengikuti master barang; sistem mengurangi stok batch mengikuti FEFO dan menulis mutasi `OUT_MANUAL`.
+- **Barang masuk** memilih barang dan supplier, lalu mengisi kuantitas, harga beli, tanggal kedaluwarsa, catatan, serta lokasi dokumen opsional. Harga beli otomatis mengikuti harga SKU supplier bila tersedia, lalu harga default barang. Penerimaan memperbarui stok dan mutasi `IN`; data penerimaan internal tetap menyimpan tanggal kedaluwarsa untuk pengelolaan stok.
+- **Barang keluar** memilih barang dari daftar aktif dan kuantitas dalam satuan master barang. Sistem mengalokasikan stok internal dengan FEFO dan menulis mutasi `OUT_MANUAL`.
 - **Stock opname** mencatat jumlah fisik dan alasan. Persetujuan mengubah stok lewat adjustment dan mencatat hasil di `stock_opnames`.
-- **Menu paket/kasir** menyimpan bahan resep di `package_components`. Pemrosesan order memakai stok bahan secara atomik.
-- **Laporan** menyediakan barang masuk, pemakaian, batch kedaluwarsa, serta ekspor CSV/PDF.
+- **Supplier dan harga** menyimpan harga pembelian per pasangan supplier/SKU di `supplier_item_prices`; harga tersebut tidak menimpa harga default barang.
+- **Resep/order** menyimpan bahan resep di `package_components`. Pemrosesan order memakai stok bahan secara atomik dan membuat struk dari ID transaksi database.
+- **Laporan** menyediakan barang masuk, pemakaian, barang mendekati kedaluwarsa, serta ekspor CSV/PDF.
 
-Stock opname memakai aturan konversi satuan barang yang sama. Stok saat ini dihitung per barang dan batch, tanpa pemisahan gudang/lokasi. Form transaksi menampilkan satuan yang tersimpan pada master barang.
+Form master dan transaksi tidak meminta batch atau konversi satuan. Sistem masih menyimpan lapisan penerimaan internal untuk menghitung stok dengan FEFO dan melacak kedaluwarsa. Stok saat ini dihitung per barang tanpa pemisahan gudang/lokasi; kuantitas menggunakan satuan yang tersimpan pada master barang.
 
 ## Docker
 
-`docker compose up --build` menjalankan proses tanpa antarmuka grafis dan menghubungkannya ke MariaDB host melalui `host.docker.internal`. Proses ini tidak membuka website atau port HTTP. Untuk memakai antarmuka Swing, jalankan aplikasi secara lokal dari NetBeans atau `run-local.ps1`.
+`docker compose up --build` menjalankan proses tanpa antarmuka grafis dan menghubungkannya ke MariaDB host melalui `host.docker.internal`. API lokal dilindungi HTTP Basic dan hak akses mengikuti role akun database. Untuk memakai antarmuka Swing, jalankan aplikasi secara lokal dari NetBeans atau `run-local.ps1`.

@@ -39,6 +39,7 @@ public class CashierTransaction {
     public MenuPackage getMenuPackage() { return menuPackage; }
     public String getMenuName() { return menuName; }
     public String getNomorStruk() { return nomorStruk; }
+    public void assignNomorStruk(String nomorStruk) { this.nomorStruk = nomorStruk; }
     public String getNoMeja() { return noMeja; }
     public BigDecimal getPortions() { return portions; }
     public Instant getCreatedAt() { return createdAt; }

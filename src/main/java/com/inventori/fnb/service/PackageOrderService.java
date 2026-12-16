@@ -10,6 +10,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.util.List;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 
 @Service
 public class PackageOrderService {
@@ -26,19 +28,30 @@ public class PackageOrderService {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public CashierTransaction processOrder(Long packageId, BigDecimal portions, String nomorStruk, String noMeja) {
+    public CashierTransaction processOrder(Long packageId, BigDecimal portions, String noMeja) {
+        if (portions == null || portions.signum() <= 0) throw new IllegalArgumentException("Jumlah porsi harus lebih dari nol.");
+        if (noMeja == null || noMeja.isBlank() || noMeja.length() > 40) throw new IllegalArgumentException("Nomor meja wajib diisi, maksimal 40 karakter.");
         var menu = packages.findByIdWithComponents(packageId)
                 .filter(p -> p.isActive() && !p.getComponents().isEmpty())
                 .orElseThrow(() -> new ResourceNotFoundException("Menu Resep tidak ditemukan atau tidak aktif."));
-        if (portions == null || portions.signum() <= 0) throw new IllegalArgumentException("Jumlah porsi harus lebih dari nol.");
-        if (nomorStruk == null || nomorStruk.isBlank() || nomorStruk.length() > 80) throw new IllegalArgumentException("Nomor struk wajib diisi, maksimal 80 karakter.");
-        if (noMeja == null || noMeja.isBlank() || noMeja.length() > 40) throw new IllegalArgumentException("No_meja wajib diisi, maksimal 40 karakter.");
         CashierTransaction transaction = transactions.saveAndFlush(
-                new CashierTransaction(menu, nomorStruk.trim(), noMeja.trim(), portions));
-        List<StockMovement> rows = inventoryService.consumeRecipe(packageId, portions, nomorStruk.trim());
+                new CashierTransaction(menu, "PENDING", noMeja.trim(), portions));
+        String receipt = "TRX-" + DateTimeFormatter.ofPattern("yyyyMMdd").withZone(ZoneId.of("Asia/Jakarta"))
+                .format(transaction.getCreatedAt())
+                + "-" + String.format("%08d", transaction.getId());
+        transaction.assignNomorStruk(receipt);
+        transactions.saveAndFlush(transaction);
+        List<StockMovement> rows = inventoryService.consumeRecipe(packageId, portions, receipt);
         rows.forEach(transaction::addMovement);
         movements.saveAll(rows);
         return transaction;
+    }
+
+    /** Kept for callers compiled against the previous API; receipt numbers are now always assigned by the database-backed ID. */
+    @Deprecated
+    @Transactional(rollbackFor = Exception.class)
+    public CashierTransaction processOrder(Long packageId, BigDecimal portions, String ignoredReceipt, String noMeja) {
+        return processOrder(packageId, portions, noMeja);
     }
 
     @Transactional(readOnly = true)

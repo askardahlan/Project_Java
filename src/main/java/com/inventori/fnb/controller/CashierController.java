@@ -9,10 +9,12 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.access.prepost.PreAuthorize;
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/cashier")
+@PreAuthorize("hasAnyRole('SUPER_ADMIN','OPERATIONAL_MANAGER','HEAD_WAREHOUSE','CASHIER')")
 @Tag(name = "Kasir", description = "Transaksi berdasarkan Menu Resep")
 public class CashierController {
     private final MenuPackageService menus;
@@ -32,7 +34,7 @@ public class CashierController {
     @PostMapping("/transactions") @ResponseStatus(HttpStatus.CREATED) @Operation(summary = "Simpan transaksi dan kurangi stok bahan")
     public CashierTransactionResponse create(@Valid @RequestBody PackageOrderRequest request) {
         return CashierTransactionResponse.from(orders.processOrder(request.menuPaketId(), request.portions(),
-                request.nomorStruk(), request.noMeja()));
+                request.noMeja()));
     }
     public record MenuOption(Long menuPaketId, String namaMenu) {}
 }
