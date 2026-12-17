@@ -11,9 +11,12 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.TableRowSorter;
 import java.awt.*;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
@@ -115,6 +118,13 @@ final class InventoryFrame extends JFrame {
     private JTable goodsOutTable;
     private JTable opnamesTable;
     private JTable packagesTable;
+    private JTable packageComponentsTable;
+    private JLabel packageCountLabel;
+    private JLabel packageDetailTitle;
+    private JLabel packageDetailStatus;
+    private JLabel packageDetailSummary;
+    private TableRowSorter<DefaultTableModel> packageSorter;
+    private boolean refreshingPackages;
     private JTable usersTable;
     private JTable supplierDeliveriesTable;
     private JTable reportTable;
@@ -920,25 +930,238 @@ final class InventoryFrame extends JFrame {
     }
 
     private JPanel buildPackagesPage() {
-        JPanel page = pagePanel("Kelola menu resep berdasarkan bahan dan kuantitas satuan dasar.");
-        packagesTable = table("ID", "Menu Resep", "Bahan", "Status");
-        JPanel actions = actionBar();
-        JButton add = primaryButton("Tambah Menu Resep");
-        JButton edit = secondaryButton("Ubah resep");
-        JButton delete = dangerButton("Hapus Menu Resep");
+        Color canvasBg = new Color(248, 250, 252);
+        Color cardBorder = new Color(226, 232, 240);
+        Color darkGreen = new Color(22, 58, 40);
+        Color mintBg = new Color(236, 253, 245);
+        Color mintBorder = new Color(167, 243, 208);
+        Color softRedBg = new Color(254, 242, 242);
+        Color softRedText = new Color(185, 28, 28);
+        Color softRedBorder = new Color(254, 202, 202);
+        Color selectionBlue = new Color(29, 112, 184);
+        Color mutedText = new Color(100, 116, 139);
+
+        JPanel page = new JPanel(new BorderLayout(0, 12));
+        page.setBackground(canvasBg);
+        page.setBorder(new EmptyBorder(14, 18, 18, 18));
+
+        JButton add = new JButton("+ Tambah Menu Resep");
+        add.setBackground(darkGreen);
+        add.setForeground(Color.WHITE);
+        add.setFont(BODY_FONT.deriveFont(Font.BOLD, 13f));
+        add.setFocusPainted(false);
+        add.setBorder(new EmptyBorder(8, 14, 8, 14));
+        add.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        add.putClientProperty(FlatClientProperties.STYLE, "arc: 8;");
         add.addActionListener(event -> showPackageEditor(null));
+
+        JButton edit = new JButton("Ubah Resep");
+        edit.setBackground(mintBg);
+        edit.setForeground(darkGreen);
+        edit.setFont(BODY_FONT.deriveFont(Font.BOLD, 13f));
+        edit.setFocusPainted(false);
+        edit.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(mintBorder, 1, true),
+                new EmptyBorder(7, 13, 7, 13)));
+        edit.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        edit.putClientProperty(FlatClientProperties.STYLE, "arc: 8;");
         edit.addActionListener(event -> withSelected(packagesTable, () -> showPackageEditor(findPackage(Long.parseLong(selected(packagesTable, 0))))));
+
+        JButton delete = new JButton("Hapus Menu Resep");
+        delete.setBackground(softRedBg);
+        delete.setForeground(softRedText);
+        delete.setFont(BODY_FONT.deriveFont(Font.BOLD, 13f));
+        delete.setFocusPainted(false);
+        delete.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(softRedBorder, 1, true),
+                new EmptyBorder(7, 13, 7, 13)));
+        delete.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        delete.putClientProperty(FlatClientProperties.STYLE, "arc: 8;");
         delete.addActionListener(event -> deletePackage());
-        actions.add(add); actions.add(edit); actions.add(delete);
-        page.add(actions, BorderLayout.NORTH);
-        page.add(contentPanel("Daftar Menu Resep", packagesTable), BorderLayout.CENTER);
+
+        JPanel leftActions = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        leftActions.setOpaque(false);
+        leftActions.add(add);
+        leftActions.add(edit);
+        leftActions.add(delete);
+
+        JTextField searchField = new JTextField(20);
+        searchField.setPreferredSize(new Dimension(240, 34));
+        searchField.setFont(BODY_FONT);
+        searchField.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Cari menu resep...");
+
+        JPanel toolbar = new JPanel(new BorderLayout(12, 0));
+        toolbar.setOpaque(false);
+        toolbar.add(leftActions, BorderLayout.WEST);
+        toolbar.add(searchField, BorderLayout.EAST);
+
+        packagesTable = table("ID", "Menu Resep", "Jml Bahan", "Status");
+        packagesTable.setSelectionBackground(selectionBlue);
+        packagesTable.setSelectionForeground(Color.WHITE);
+        packagesTable.setRowHeight(36);
+        packagesTable.setShowVerticalLines(false);
+        packagesTable.setGridColor(cardBorder);
+        packageSorter = new TableRowSorter<>((DefaultTableModel) packagesTable.getModel());
+        packagesTable.setRowSorter(packageSorter);
+
+        searchField.getDocument().addDocumentListener(new DocumentListener() {
+            private void applyFilter() {
+                String q = searchField.getText().trim();
+                packageSorter.setRowFilter(q.isEmpty() ? null : RowFilter.regexFilter("(?i)" + Pattern.quote(q), 1));
+            }
+            @Override public void insertUpdate(DocumentEvent e) { applyFilter(); }
+            @Override public void removeUpdate(DocumentEvent e) { applyFilter(); }
+            @Override public void changedUpdate(DocumentEvent e) { applyFilter(); }
+        });
+
+        packagesTable.getSelectionModel().addListSelectionListener(event -> {
+            if (!event.getValueIsAdjusting() && !refreshingPackages) {
+                selectPackageDetails();
+            }
+        });
+
+        JPanel masterCard = new JPanel(new BorderLayout(0, 10));
+        masterCard.setBackground(Color.WHITE);
+        masterCard.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(cardBorder, 1, true),
+                new EmptyBorder(14, 16, 14, 16)));
+        masterCard.putClientProperty(FlatClientProperties.STYLE, "arc: 10;");
+
+        JPanel masterHeader = new JPanel(new BorderLayout());
+        masterHeader.setOpaque(false);
+        JLabel masterTitle = new JLabel("Daftar Menu Resep");
+        masterTitle.setFont(BODY_FONT.deriveFont(Font.BOLD, 15f));
+        masterTitle.setForeground(new Color(15, 23, 42));
+        packageCountLabel = new JLabel("0 Menu");
+        packageCountLabel.setOpaque(true);
+        packageCountLabel.setBackground(mintBg);
+        packageCountLabel.setForeground(darkGreen);
+        packageCountLabel.setFont(BODY_FONT.deriveFont(Font.BOLD, 12f));
+        packageCountLabel.setBorder(new EmptyBorder(4, 10, 4, 10));
+        packageCountLabel.putClientProperty(FlatClientProperties.STYLE, "arc: 999;");
+        masterHeader.add(masterTitle, BorderLayout.WEST);
+        masterHeader.add(packageCountLabel, BorderLayout.EAST);
+
+        JScrollPane masterScroll = new JScrollPane(packagesTable);
+        masterScroll.setBorder(BorderFactory.createLineBorder(cardBorder, 1));
+        masterScroll.getViewport().setBackground(Color.WHITE);
+        masterCard.add(masterHeader, BorderLayout.NORTH);
+        masterCard.add(masterScroll, BorderLayout.CENTER);
+
+        JPanel detailCard = new JPanel(new BorderLayout(0, 10));
+        detailCard.setBackground(Color.WHITE);
+        detailCard.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(cardBorder, 1, true),
+                new EmptyBorder(14, 16, 14, 16)));
+        detailCard.putClientProperty(FlatClientProperties.STYLE, "arc: 10;");
+
+        JPanel detailHeaderLeft = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        detailHeaderLeft.setOpaque(false);
+        packageDetailTitle = new JLabel("Rincian Bahan: -");
+        packageDetailTitle.setFont(BODY_FONT.deriveFont(Font.BOLD, 15f));
+        packageDetailTitle.setForeground(new Color(15, 23, 42));
+        packageDetailStatus = new JLabel("Aktif");
+        packageDetailStatus.setOpaque(true);
+        packageDetailStatus.setBackground(mintBg);
+        packageDetailStatus.setForeground(darkGreen);
+        packageDetailStatus.setFont(BODY_FONT.deriveFont(Font.BOLD, 11f));
+        packageDetailStatus.setBorder(new EmptyBorder(3, 8, 3, 8));
+        packageDetailStatus.putClientProperty(FlatClientProperties.STYLE, "arc: 999;");
+        detailHeaderLeft.add(packageDetailTitle);
+        detailHeaderLeft.add(packageDetailStatus);
+
+        JButton addIngredient = new JButton("+ Tambah Bahan");
+        addIngredient.setBackground(darkGreen);
+        addIngredient.setForeground(Color.WHITE);
+        addIngredient.setFont(BODY_FONT.deriveFont(Font.BOLD, 12f));
+        addIngredient.setFocusPainted(false);
+        addIngredient.setBorder(new EmptyBorder(6, 12, 6, 12));
+        addIngredient.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        addIngredient.putClientProperty(FlatClientProperties.STYLE, "arc: 8;");
+        addIngredient.addActionListener(event -> withSelected(packagesTable, () -> showPackageEditor(findPackage(Long.parseLong(selected(packagesTable, 0))))));
+
+        JPanel detailHeader = new JPanel(new BorderLayout(8, 0));
+        detailHeader.setOpaque(false);
+        detailHeader.add(detailHeaderLeft, BorderLayout.WEST);
+        detailHeader.add(addIngredient, BorderLayout.EAST);
+
+        packageDetailSummary = new JLabel("ID Menu: -");
+        packageDetailSummary.setOpaque(true);
+        packageDetailSummary.setBackground(canvasBg);
+        packageDetailSummary.setForeground(mutedText);
+        packageDetailSummary.setFont(BODY_FONT.deriveFont(Font.BOLD, 12f));
+        packageDetailSummary.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(cardBorder, 1, true),
+                new EmptyBorder(7, 10, 7, 10)));
+
+        JPanel detailTop = new JPanel(new BorderLayout(0, 8));
+        detailTop.setOpaque(false);
+        detailTop.add(detailHeader, BorderLayout.NORTH);
+        detailTop.add(packageDetailSummary, BorderLayout.SOUTH);
+
+        packageComponentsTable = table("SKU", "Nama Bahan", "Takaran", "Satuan");
+        packageComponentsTable.setRowHeight(36);
+        packageComponentsTable.setShowVerticalLines(false);
+        packageComponentsTable.setGridColor(cardBorder);
+
+        JScrollPane detailScroll = new JScrollPane(packageComponentsTable);
+        detailScroll.setBorder(BorderFactory.createLineBorder(cardBorder, 1));
+        detailScroll.getViewport().setBackground(Color.WHITE);
+
+        detailCard.add(detailTop, BorderLayout.NORTH);
+        detailCard.add(detailScroll, BorderLayout.CENTER);
+
+        JSplitPane splitPane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, masterCard, detailCard);
+        splitPane.setResizeWeight(0.55);
+        splitPane.setDividerSize(10);
+        splitPane.setBorder(BorderFactory.createEmptyBorder());
+        splitPane.setOpaque(false);
+
+        page.add(toolbar, BorderLayout.NORTH);
+        page.add(splitPane, BorderLayout.CENTER);
         return page;
     }
 
     private void refreshPackages() {
-        fill(packagesTable, packageRepository.findAllByActiveTrueOrderByNameAsc().stream()
-                .map(p -> new Object[]{p.getId(), p.getName(), p.getComponents().size(), "Aktif"}).toList());
+        refreshingPackages = true;
+        try {
+            List<MenuPackage> active = packageRepository.findAllByActiveTrueOrderByNameAsc();
+            fill(packagesTable, active.stream()
+                    .map(p -> new Object[]{p.getId(), p.getName(), p.getComponents().size(), "Aktif"}).toList());
+            if (packageCountLabel != null) {
+                packageCountLabel.setText(active.size() + " Menu");
+            }
+            if (!active.isEmpty()) {
+                packagesTable.setRowSelectionInterval(0, 0);
+            }
+        } finally {
+            refreshingPackages = false;
+        }
+        selectPackageDetails();
         if (goodsOutMenu != null) refreshGoodsOut();
+    }
+
+    private void selectPackageDetails() {
+        if (packageComponentsTable == null) return;
+        int viewRow = packagesTable.getSelectedRow();
+        if (viewRow < 0) {
+            packageDetailTitle.setText("Rincian Bahan: -");
+            packageDetailSummary.setText("ID Menu: -");
+            fill(packageComponentsTable, List.of());
+            return;
+        }
+        int modelRow = packagesTable.convertRowIndexToModel(viewRow);
+        long id = Long.parseLong(String.valueOf(packagesTable.getModel().getValueAt(modelRow, 0)));
+        MenuPackage recipe = findPackage(id);
+        packageDetailTitle.setText("Rincian Bahan: " + recipe.getName());
+        packageDetailSummary.setText("ID Menu: #" + recipe.getId() + "  ·  " + recipe.getComponents().size() + " Bahan");
+        fill(packageComponentsTable, recipe.getComponents().stream()
+                .map(c -> new Object[]{
+                        c.getItem().getSku(),
+                        c.getItem().getName(),
+                        QuantityUnit.recipeQuantity(c.getQuantity(), c.getItem().getBaseUnit()).toPlainString(),
+                        QuantityUnit.recipeUnit(c.getItem().getBaseUnit())
+                }).toList());
     }
 
     private JPanel buildReportsPage() {
