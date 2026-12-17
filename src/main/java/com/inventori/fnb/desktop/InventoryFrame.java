@@ -12,6 +12,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.filechooser.FileNameExtensionFilter;
+import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.awt.event.WindowAdapter;
@@ -92,6 +93,8 @@ final class InventoryFrame extends JFrame {
     private JComboBox<LookupChoice> itemCategory;
     private JComboBox<RoleChoice> userRole;
     private JComboBox<String> reportType;
+    private JLabel reportSubtitleLabel;
+    private JLabel reportCountBadge;
     private JTextField goodsInDate;
     private JTextField goodsInQuantity;
     private JTextField goodsInPrice;
@@ -838,63 +841,269 @@ final class InventoryFrame extends JFrame {
     }
 
     private JPanel buildReportsPage() {
-        JPanel page = pagePanel("Laporan membaca transaksi dan data stok dari database inventory_db.");
+        Color canvasBg = new Color(248, 250, 252);
+        Color cardBorder = new Color(226, 232, 240);
+        Color primaryDarkGreen = new Color(11, 59, 36);
+        Color softGreenBg = new Color(232, 245, 238);
+        Color softGreenBorder = new Color(198, 230, 213);
+        Color labelGray = new Color(100, 116, 139);
+
+        JPanel page = new JPanel(new BorderLayout(0, 14));
+        page.setBackground(canvasBg);
+        page.setBorder(new EmptyBorder(16, 18, 18, 18));
+
         String[] availableReports = hasAny(roles("ROLE_SUPER_ADMIN", "ROLE_OPERATIONAL_MANAGER", "ROLE_HEAD_WAREHOUSE"))
                 ? new String[]{"Barang masuk", "Pemakaian barang", "Barang kedaluwarsa"}
                 : new String[]{"Barang masuk"};
         reportType = new JComboBox<>(availableReports);
-        reportStart = new JTextField(LocalDate.now().withDayOfMonth(1).toString(), 10);
-        reportEnd = new JTextField(LocalDate.now().toString(), 10);
+        reportType.setPreferredSize(new Dimension(160, 36));
+        reportType.setFont(BODY_FONT);
+
+        reportStart = new JTextField(LocalDate.now().withDayOfMonth(1).toString(), 9);
         reportStart.setEditable(false);
+        reportStart.setBackground(Color.WHITE);
+        reportStart.setFont(BODY_FONT);
+
+        reportEnd = new JTextField(LocalDate.now().toString(), 9);
         reportEnd.setEditable(false);
+        reportEnd.setBackground(Color.WHITE);
+        reportEnd.setFont(BODY_FONT);
+
         reportDays = new JComboBox<>(new Integer[]{7, 14, 30});
-        JPanel filters = actionBar();
-        filters.add(new JLabel("Laporan")); filters.add(reportType);
-        filters.add(new JLabel("Dari")); filters.add(reportStart);
-        JButton startCalendar = secondaryButton("Kalender"); startCalendar.addActionListener(event -> chooseReportDate(reportStart));
-        filters.add(startCalendar);
-        filters.add(new JLabel("Sampai")); filters.add(reportEnd);
-        JButton endCalendar = secondaryButton("Kalender"); endCalendar.addActionListener(event -> chooseReportDate(reportEnd));
-        filters.add(endCalendar);
-        filters.add(new JLabel("Horizon hari")); filters.add(reportDays);
-        JButton load = primaryButton("Tampilkan");
-        JButton csv = secondaryButton("Simpan CSV");
-        JButton pdf = secondaryButton("Simpan PDF");
+        reportDays.setPreferredSize(new Dimension(76, 36));
+        reportDays.setFont(BODY_FONT);
+
+        JPanel leftGroup = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        leftGroup.setOpaque(false);
+        leftGroup.add(labeledFilterField("Laporan", reportType, labelGray));
+        leftGroup.add(labeledFilterField("Dari", buildDatePickerField(reportStart, cardBorder), labelGray));
+        leftGroup.add(labeledFilterField("Sampai", buildDatePickerField(reportEnd, cardBorder), labelGray));
+        leftGroup.add(labeledFilterField("Horizon hari", reportDays, labelGray));
+
+        JButton load = new JButton("Tampilkan");
+        load.setBackground(primaryDarkGreen);
+        load.setForeground(Color.WHITE);
+        load.setFont(BODY_FONT.deriveFont(Font.BOLD, 13f));
+        load.setFocusPainted(false);
+        load.setBorder(new EmptyBorder(0, 16, 0, 16));
+        load.setPreferredSize(new Dimension(108, 36));
+        load.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        load.putClientProperty(FlatClientProperties.STYLE, "arc: 8;");
         load.addActionListener(event -> loadReport());
+
+        JPanel loadWrapper = new JPanel(new BorderLayout(0, 4));
+        loadWrapper.setOpaque(false);
+        JLabel spacer = new JLabel(" ");
+        spacer.setFont(BODY_FONT.deriveFont(Font.PLAIN, 11f));
+        loadWrapper.add(spacer, BorderLayout.NORTH);
+        loadWrapper.add(load, BorderLayout.SOUTH);
+        leftGroup.add(loadWrapper);
+
+        JButton csv = new JButton("Simpan CSV");
+        csv.setBackground(softGreenBg);
+        csv.setForeground(primaryDarkGreen);
+        csv.setFont(BODY_FONT.deriveFont(Font.BOLD, 13f));
+        csv.setFocusPainted(false);
+        csv.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(softGreenBorder, 1, true),
+                new EmptyBorder(0, 14, 0, 14)));
+        csv.setPreferredSize(new Dimension(118, 36));
+        csv.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        csv.putClientProperty(FlatClientProperties.STYLE, "arc: 8;");
         csv.addActionListener(event -> exportReport(false));
+
+        JButton pdf = new JButton("Simpan PDF");
+        pdf.setBackground(softGreenBg);
+        pdf.setForeground(primaryDarkGreen);
+        pdf.setFont(BODY_FONT.deriveFont(Font.BOLD, 13f));
+        pdf.setFocusPainted(false);
+        pdf.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(softGreenBorder, 1, true),
+                new EmptyBorder(0, 14, 0, 14)));
+        pdf.setPreferredSize(new Dimension(118, 36));
+        pdf.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        pdf.putClientProperty(FlatClientProperties.STYLE, "arc: 8;");
         pdf.addActionListener(event -> exportReport(true));
-        filters.add(load); filters.add(csv); filters.add(pdf);
+
+        JPanel rightGroup = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        rightGroup.setOpaque(false);
+        rightGroup.add(csv);
+        rightGroup.add(pdf);
+
+        JPanel rightWrapper = new JPanel(new BorderLayout(0, 4));
+        rightWrapper.setOpaque(false);
+        JLabel rightSpacer = new JLabel(" ");
+        rightSpacer.setFont(BODY_FONT.deriveFont(Font.PLAIN, 11f));
+        rightWrapper.add(rightSpacer, BorderLayout.NORTH);
+        rightWrapper.add(rightGroup, BorderLayout.SOUTH);
+
+        JPanel filterCard = new JPanel(new BorderLayout(12, 0));
+        filterCard.setBackground(Color.WHITE);
+        filterCard.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(cardBorder, 1, true),
+                new EmptyBorder(14, 16, 14, 16)));
+        filterCard.putClientProperty(FlatClientProperties.STYLE, "arc: 10;");
+        filterCard.add(leftGroup, BorderLayout.WEST);
+        filterCard.add(rightWrapper, BorderLayout.EAST);
+
         reportTable = table();
-        page.add(filters, BorderLayout.NORTH);
-        page.add(contentPanel("Hasil laporan", reportTable), BorderLayout.CENTER);
+        reportTable.setShowVerticalLines(false);
+        reportTable.setShowHorizontalLines(true);
+        reportTable.setGridColor(cardBorder);
+        reportTable.setRowHeight(40);
+        reportTable.setIntercellSpacing(new Dimension(0, 1));
+        reportTable.getTableHeader().setBackground(canvasBg);
+        reportTable.getTableHeader().setForeground(labelGray);
+        reportTable.getTableHeader().setFont(BODY_FONT.deriveFont(Font.BOLD, 12f));
+        reportTable.getTableHeader().setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, cardBorder));
+
+        JPanel resultsCard = new JPanel(new BorderLayout(0, 12));
+        resultsCard.setBackground(Color.WHITE);
+        resultsCard.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(cardBorder, 1, true),
+                new EmptyBorder(16, 18, 16, 18)));
+        resultsCard.putClientProperty(FlatClientProperties.STYLE, "arc: 10;");
+
+        JPanel resultsHeader = new JPanel(new BorderLayout(12, 0));
+        resultsHeader.setOpaque(false);
+        JPanel titleStack = new JPanel();
+        titleStack.setOpaque(false);
+        titleStack.setLayout(new BoxLayout(titleStack, BoxLayout.Y_AXIS));
+        JLabel resultsTitle = new JLabel("Hasil laporan");
+        resultsTitle.setFont(BODY_FONT.deriveFont(Font.BOLD, 16f));
+        resultsTitle.setForeground(new Color(15, 23, 42));
+        reportSubtitleLabel = new JLabel("Pilih filter lalu klik Tampilkan.");
+        reportSubtitleLabel.setFont(BODY_FONT.deriveFont(Font.PLAIN, 12f));
+        reportSubtitleLabel.setForeground(labelGray);
+        titleStack.add(resultsTitle);
+        titleStack.add(Box.createVerticalStrut(3));
+        titleStack.add(reportSubtitleLabel);
+
+        reportCountBadge = new JLabel("0 Transaksi");
+        reportCountBadge.setOpaque(true);
+        reportCountBadge.setBackground(softGreenBg);
+        reportCountBadge.setForeground(primaryDarkGreen);
+        reportCountBadge.setFont(BODY_FONT.deriveFont(Font.BOLD, 12f));
+        reportCountBadge.setBorder(new EmptyBorder(5, 12, 5, 12));
+        reportCountBadge.putClientProperty(FlatClientProperties.STYLE, "arc: 999;");
+        JPanel badgeWrap = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 4));
+        badgeWrap.setOpaque(false);
+        badgeWrap.add(reportCountBadge);
+
+        resultsHeader.add(titleStack, BorderLayout.WEST);
+        resultsHeader.add(badgeWrap, BorderLayout.EAST);
+
+        JScrollPane scrollPane = new JScrollPane(reportTable);
+        scrollPane.setBorder(BorderFactory.createLineBorder(cardBorder, 1));
+        scrollPane.getViewport().setBackground(Color.WHITE);
+
+        resultsCard.add(resultsHeader, BorderLayout.NORTH);
+        resultsCard.add(scrollPane, BorderLayout.CENTER);
+
+        page.add(filterCard, BorderLayout.NORTH);
+        page.add(resultsCard, BorderLayout.CENTER);
         return page;
+    }
+
+    private JPanel labeledFilterField(String labelText, JComponent field, Color labelColor) {
+        JPanel wrapper = new JPanel(new BorderLayout(0, 4));
+        wrapper.setOpaque(false);
+        JLabel label = new JLabel(labelText);
+        label.setFont(BODY_FONT.deriveFont(Font.BOLD, 11f));
+        label.setForeground(labelColor);
+        wrapper.add(label, BorderLayout.NORTH);
+        wrapper.add(field, BorderLayout.SOUTH);
+        return wrapper;
+    }
+
+    private JPanel buildDatePickerField(JTextField field, Color borderColor) {
+        JPanel box = new JPanel(new BorderLayout(4, 0));
+        box.setBackground(Color.WHITE);
+        box.setPreferredSize(new Dimension(136, 36));
+        field.setBorder(new EmptyBorder(0, 8, 0, 0));
+        JButton cal = new JButton("\uD83D\uDCC5");
+        cal.setBackground(Color.WHITE);
+        cal.setForeground(new Color(100, 116, 139));
+        cal.setBorder(new EmptyBorder(0, 6, 0, 8));
+        cal.setFocusPainted(false);
+        cal.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        cal.addActionListener(event -> chooseReportDate(field));
+        box.setBorder(BorderFactory.createLineBorder(borderColor, 1, true));
+        box.add(field, BorderLayout.CENTER);
+        box.add(cal, BorderLayout.EAST);
+        return box;
     }
 
     private void loadReport() {
         try {
             String type = (String) reportType.getSelectedItem();
+            int days = (Integer) reportDays.getSelectedItem();
+            int count = 0;
             if ("Barang masuk".equals(type)) {
                 LocalDate start = LocalDate.parse(reportStart.getText().trim());
                 LocalDate end = LocalDate.parse(reportEnd.getText().trim());
                 List<IncomingGoodsReportRow> rows = reports.incomingGoods(start, end, null, null);
-                setColumns(reportTable, "SKU", "Barang", "Jumlah", "Satuan", "Supplier", "Harga", "Kedaluwarsa", "Tanggal masuk");
-                fill(reportTable, rows.stream().map(r -> new Object[]{r.sku(), r.itemName(), quantity(r.quantity()),
-                        r.unit(), r.supplier(), rupiah(r.purchasePrice()), r.expiryDate(), r.entryDate()}).toList());
+                setColumns(reportTable, "Tanggal", "SKU", "Nama Barang", "Supplier", "Jumlah Masuk", "Harga", "Kedaluwarsa");
+                fill(reportTable, rows.stream().map(r -> new Object[]{
+                        r.entryDate(), r.sku(), r.itemName(), r.supplier(),
+                        quantity(r.quantity()) + " " + r.unit(), rupiah(r.purchasePrice()),
+                        "-".equals(r.expiryDate()) || r.expiryDate() == null ? "\u2014" : r.expiryDate()
+                }).toList());
+                count = rows.size();
+                if (reportSubtitleLabel != null) {
+                    reportSubtitleLabel.setText("Barang masuk \u00b7 Periode " + start + " s/d " + end + " \u00b7 Horizon " + days + " hari");
+                }
+                applyReportColumnRenderers(2, 4, new int[]{3, 6}, new int[]{4, 5});
             } else if ("Pemakaian barang".equals(type)) {
                 LocalDate start = LocalDate.parse(reportStart.getText().trim());
                 LocalDate end = LocalDate.parse(reportEnd.getText().trim());
                 var rows = reports.bestSellers(start, end);
-                setColumns(reportTable, "SKU", "Barang", "Jumlah keluar", "Satuan");
+                setColumns(reportTable, "SKU", "Nama Barang", "Jumlah Keluar", "Satuan");
                 fill(reportTable, rows.stream().map(r -> new Object[]{r.getSku(), r.getItemName(), quantity(r.getTotalQuantity()), r.getBaseUnit()}).toList());
+                count = rows.size();
+                if (reportSubtitleLabel != null) {
+                    reportSubtitleLabel.setText("Pemakaian barang \u00b7 Periode " + start + " s/d " + end + " \u00b7 Horizon " + days + " hari");
+                }
+                applyReportColumnRenderers(1, 2, new int[]{}, new int[]{2});
             } else {
-                int days = (Integer) reportDays.getSelectedItem();
                 var rows = reports.expiringItems(days);
-                setColumns(reportTable, "SKU", "Barang", "Sisa stok", "Satuan", "Kedaluwarsa", "Status");
-                fill(reportTable, rows.stream().map(b -> new Object[]{b.getItem().getSku(), b.getItem().getName(),
-                        quantity(b.getRemainingQty()), b.getItem().getBaseUnit(), b.getExpiredDate(),
-                        b.getExpiredDate().isBefore(LocalDate.now()) ? "Expired" : "Akan kedaluwarsa"}).toList());
+                setColumns(reportTable, "SKU", "Nama Barang", "Sisa Stok", "Kedaluwarsa", "Status");
+                fill(reportTable, rows.stream().map(b -> new Object[]{
+                        b.getItem().getSku(), b.getItem().getName(),
+                        quantity(b.getRemainingQty()) + " " + b.getItem().getBaseUnit(),
+                        b.getExpiredDate() == null ? "\u2014" : b.getExpiredDate(),
+                        b.getExpiredDate().isBefore(LocalDate.now()) ? "Expired" : "Akan kedaluwarsa"
+                }).toList());
+                count = rows.size();
+                if (reportSubtitleLabel != null) {
+                    reportSubtitleLabel.setText("Barang kedaluwarsa \u00b7 Horizon " + days + " hari");
+                }
+                applyReportColumnRenderers(1, 2, new int[]{3}, new int[]{2});
+            }
+            if (reportCountBadge != null) {
+                reportCountBadge.setText(count + " Transaksi");
             }
         } catch (RuntimeException exception) { showError(exception); }
+    }
+
+    private void applyReportColumnRenderers(int boldCol, int boldRightCol, int[] mutedCols, int[] rightCols) {
+        Color mutedColor = new Color(100, 116, 139);
+        Set<Integer> mutedSet = new HashSet<>();
+        for (int c : mutedCols) mutedSet.add(c);
+        Set<Integer> rightSet = new HashSet<>();
+        for (int c : rightCols) rightSet.add(c);
+
+        for (int i = 0; i < reportTable.getColumnCount(); i++) {
+            DefaultTableCellRenderer renderer = new DefaultTableCellRenderer();
+            renderer.setHorizontalAlignment(rightSet.contains(i) ? SwingConstants.RIGHT : SwingConstants.LEFT);
+            if (i == boldCol || i == boldRightCol) {
+                renderer.setFont(BODY_FONT.deriveFont(Font.BOLD));
+            }
+            if (mutedSet.contains(i)) {
+                renderer.setForeground(mutedColor);
+            }
+            reportTable.getColumnModel().getColumn(i).setCellRenderer(renderer);
+        }
     }
 
     private void exportReport(boolean pdf) {
