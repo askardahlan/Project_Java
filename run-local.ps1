@@ -26,6 +26,7 @@ $defaults = @{
     RESEND_FROM = 'onboarding@resend.dev'
     RESEND_TO = ''
     ALERT_EMAIL_TO = ''
+    INVENTORY_ALERT_REFRESH_MS = '30000'
     SMTP_HOST = 'localhost'
     SMTP_PORT = '1025'
     SMTP_USERNAME = ''

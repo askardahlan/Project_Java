@@ -33,6 +33,7 @@ public interface ItemBatchRepository extends JpaRepository<ItemBatch, Long> {
     @Query("select b from ItemBatch b where b.item.sku = :itemSku and b.remainingQty > 0 order by b.expiredDate asc, b.id asc")
     List<ItemBatch> findActiveBatchesByItemId(@Param("itemSku") String itemSku);
 
+    @EntityGraph(attributePaths = "item")
     @Query("select b from ItemBatch b where b.supplier.id = :supplierId order by b.id desc")
     List<ItemBatch> findSupplierHistory(@Param("supplierId") Long supplierId);
 }

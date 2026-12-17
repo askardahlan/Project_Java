@@ -1,80 +1,84 @@
 package com.inventori.fnb.service;
 
 import com.inventori.fnb.entity.Item;
+import com.inventori.fnb.entity.User;
 import com.inventori.fnb.repository.ItemRepository;
-import com.resend.Resend;
-import com.resend.core.exception.ResendException;
-import com.resend.services.emails.model.CreateEmailOptions;
-import com.resend.services.emails.model.CreateEmailResponse;
+import com.inventori.fnb.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
 @Service
 public class LowStockEmailService {
-    private static final Logger log = LoggerFactory.getLogger(LowStockEmailService.class);
+    private static final Set<String> INVENTORY_ROLES = Set.of(
+            "ROLE_SUPER_ADMIN", "ROLE_OPERATIONAL_MANAGER", "ROLE_HEAD_WAREHOUSE", "ROLE_PURCHASING");
     private final ItemRepository items;
-    private final String apiKey;
-    private final String from;
-    private final String recipient;
+    private final UserRepository users;
+    private final ResendEmailService resend;
+    private final String fallbackRecipient;
 
-    public LowStockEmailService(ItemRepository items,
-                                @Value("${resend.api-key:}") String apiKey,
-                                @Value("${resend.from:onboarding@resend.dev}") String from,
-                                @Value("${resend.to:}") String recipient) {
+    public LowStockEmailService(ItemRepository items, UserRepository users, ResendEmailService resend,
+                                @Value("${resend.to:}") String fallbackRecipient) {
         this.items = items;
-        this.apiKey = apiKey;
-        this.from = from;
-        this.recipient = recipient;
+        this.users = users;
+        this.resend = resend;
+        this.fallbackRecipient = fallbackRecipient;
     }
 
-    public void sendLowStockWarning(String itemId) {
-        if (apiKey == null || apiKey.isBlank()) throw new IllegalStateException("Konfigurasi email belum tersedia.");
-        if (from == null || from.isBlank()) throw new IllegalStateException("Alamat pengirim email belum dikonfigurasi.");
-        if (recipient == null || recipient.isBlank()) throw new IllegalStateException("Penerima email belum dikonfigurasi.");
+    public boolean isConfigured() { return resend.isConfigured(); }
 
-        Item item = items.findById(itemId).orElseThrow(() -> new IllegalArgumentException("Barang tidak ditemukan."));
+    public void sendLowStockWarning(String itemSku) {
+        Item item = items.findById(itemSku).orElseThrow(() -> new IllegalArgumentException("Barang tidak ditemukan."));
         if (item.getCurrentStock().compareTo(item.getMinimumStock()) > 0) {
             throw new IllegalStateException("Stok barang sudah tidak berada di bawah batas minimum.");
         }
-
-        sendEmail("Peringatan stok menipis: " + item.getName(), summaryHtml(List.of(item)), item.getSku());
-    }
-
-    public boolean isConfigured() {
-        return apiKey != null && !apiKey.isBlank() && from != null && !from.isBlank()
-                && recipient != null && !recipient.isBlank();
+        sendToRecipients("Peringatan stok kritis: " + item.getName(), summaryHtml(List.of(item)), item.getSku());
     }
 
     public int sendAllLowStockWarnings() {
         List<Item> lowStockItems = items.findAllWithLowStock();
-        if (lowStockItems.isEmpty()) {
-            log.info("Pemeriksaan email stok rendah selesai: tidak ada barang dengan stok <= batas minimum.");
-            return 0;
-        }
-        sendEmail("Peringatan stok menipis: " + lowStockItems.size() + " barang", summaryHtml(lowStockItems), "ringkasan");
-        log.info("Satu email ringkasan stok rendah terkirim melalui Resend untuk {} barang.", lowStockItems.size());
+        if (lowStockItems.isEmpty()) return 0;
+        sendToRecipients("Peringatan stok kritis: " + lowStockItems.size() + " barang",
+                summaryHtml(lowStockItems), "ringkasan");
         return lowStockItems.size();
     }
 
-    private void sendEmail(String subject, String html, String reference) {
-        if (apiKey == null || apiKey.isBlank()) throw new IllegalStateException("Konfigurasi email belum tersedia.");
-        if (from == null || from.isBlank()) throw new IllegalStateException("Alamat pengirim email belum dikonfigurasi.");
-        if (recipient == null || recipient.isBlank()) throw new IllegalStateException("Penerima email belum dikonfigurasi.");
-        CreateEmailOptions options = CreateEmailOptions.builder().from(from).to(recipient).subject(subject).html(html).build();
-        try {
-            CreateEmailResponse response = new Resend(apiKey).emails().send(options);
-            if (response == null || response.getId() == null || response.getId().isBlank()) {
-                log.error("Resend tidak mengembalikan ID pengiriman untuk {}.", reference);
-                throw new IllegalStateException("Resend tidak mengonfirmasi pengiriman email.");
+    public void sendTestEmail(String recipient) {
+        resend.send(recipient, "Uji koneksi email Inventory F&B",
+                "<div style='font-family:Arial,sans-serif'><h2>Koneksi email aktif</h2>Resend siap mengirim alert inventaris dan tautan pemulihan akun.</div>");
+    }
+
+    private void sendToRecipients(String subject, String html, String reference) {
+        if (!resend.isConfigured()) throw new IllegalStateException("Resend belum dikonfigurasi. Isi RESEND_API_KEY dan RESEND_FROM.");
+        List<String> recipients = new ArrayList<>();
+        for (User user : users.findAllByOrderByUsernameAsc()) {
+            if (user.isEnabled() && user.getEmail() != null && !user.getEmail().isBlank()
+                    && user.getRoles().stream().anyMatch(role -> INVENTORY_ROLES.contains(role.getName()))) {
+                recipients.add(user.getEmail().trim());
             }
-        } catch (ResendException exception) {
-            log.error("Resend menolak email stok rendah untuk {}: {}", reference, exception.getMessage(), exception);
-            throw new IllegalStateException("Resend gagal: " + exception.getMessage(), exception);
         }
+        if (recipients.isEmpty() && fallbackRecipient != null && !fallbackRecipient.isBlank()) {
+            recipients.add(fallbackRecipient.trim());
+        }
+        Set<String> uniqueRecipients = new LinkedHashSet<>();
+        recipients.forEach(address -> uniqueRecipients.add(address.toLowerCase(Locale.ROOT)));
+        if (uniqueRecipients.isEmpty()) throw new IllegalStateException("Belum ada email pengguna inventory atau RESEND_TO sebagai penerima cadangan.");
+
+        RuntimeException failure = null;
+        for (String recipient : uniqueRecipients) {
+            try {
+                resend.send(recipient, subject, html);
+            } catch (RuntimeException exception) {
+                if (failure == null) failure = new IllegalStateException("Sebagian email alert stok gagal dikirim.");
+                failure.addSuppressed(exception);
+            }
+        }
+        if (failure != null) throw failure;
     }
 
     private String summaryHtml(List<Item> lowStockItems) {
@@ -87,7 +91,7 @@ public class LowStockEmailService {
                     .append(" ").append(unit).append("</td><td style=\"padding:8px;border:1px solid #dbe3dd\">")
                     .append(item.getMinimumStock()).append(" ").append(unit).append("</td></tr>");
         }
-        return "<div style=\"font-family:Arial,sans-serif;color:#17221c\"><h2 style=\"color:#113D2E\">Peringatan Stok Menipis</h2>"
+        return "<div style=\"font-family:Arial,sans-serif;color:#17221c\"><h2 style=\"color:#113D2E\">Peringatan Stok Kritis</h2>"
                 + "<p>Barang berikut mencapai atau berada di bawah batas minimum:</p><table style=\"border-collapse:collapse;width:100%\"><thead><tr>"
                 + "<th align=\"left\" style=\"padding:8px;border:1px solid #dbe3dd\">SKU</th><th align=\"left\" style=\"padding:8px;border:1px solid #dbe3dd\">Nama barang</th>"
                 + "<th align=\"left\" style=\"padding:8px;border:1px solid #dbe3dd\">Stok saat ini</th>"

@@ -19,6 +19,7 @@ import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
+import java.awt.GridBagConstraints;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.file.Files;
@@ -61,6 +62,11 @@ final class InventoryFrame extends JFrame {
     private final MenuPackageRepository packageRepository;
     private final AlertNotificationRepository alertRepository;
     private final AlertService alertService;
+    private final AlertInboxService alertInbox;
+    private final SupplierPortalService supplierPortal;
+    private final PasswordResetService passwordResets;
+    private final LowStockEmailService lowStockEmails;
+    private final ResendEmailService resendEmails;
 
     private final CardLayout cardLayout = new CardLayout();
     private final JPanel pages = new JPanel(cardLayout);
@@ -110,6 +116,7 @@ final class InventoryFrame extends JFrame {
     private JTable opnamesTable;
     private JTable packagesTable;
     private JTable usersTable;
+    private JTable supplierDeliveriesTable;
     private JTable reportTable;
     private JTextField reportStart;
     private JTextField reportEnd;
@@ -144,6 +151,11 @@ final class InventoryFrame extends JFrame {
         this.packageRepository = context.getBean(MenuPackageRepository.class);
         this.alertRepository = context.getBean(AlertNotificationRepository.class);
         this.alertService = context.getBean(AlertService.class);
+        this.alertInbox = context.getBean(AlertInboxService.class);
+        this.supplierPortal = context.getBean(SupplierPortalService.class);
+        this.passwordResets = context.getBean(PasswordResetService.class);
+        this.lowStockEmails = context.getBean(LowStockEmailService.class);
+        this.resendEmails = context.getBean(ResendEmailService.class);
         setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
         setMinimumSize(new Dimension(1120, 720));
         setSize(1420, 900);
@@ -174,6 +186,7 @@ final class InventoryFrame extends JFrame {
                 nav("opname", "Stock Opname", roles("ROLE_SUPER_ADMIN", "ROLE_OPERATIONAL_MANAGER", "ROLE_HEAD_WAREHOUSE")),
                 nav("packages", "Resep", roles("ROLE_SUPER_ADMIN", "ROLE_OPERATIONAL_MANAGER", "ROLE_HEAD_WAREHOUSE")),
                 nav("reports", "Laporan", roles("ROLE_SUPER_ADMIN", "ROLE_OPERATIONAL_MANAGER", "ROLE_HEAD_WAREHOUSE", "ROLE_PURCHASING")),
+                nav("supplier-portal", "Portal Supplier", roles("ROLE_SUPPLIER")),
                 nav("users", "Pengguna & role", roles("ROLE_SUPER_ADMIN"))));
         sidebar.add(Box.createVerticalGlue());
         JButton logout = navButton("Keluar");
@@ -248,6 +261,7 @@ final class InventoryFrame extends JFrame {
         register("opname", "Stock opname", opnamePage = buildOpnamePage());
         register("packages", "Menu Resep", packagesPage = buildPackagesPage());
         register("reports", "Laporan", reportsPage = buildReportsPage());
+        register("supplier-portal", "Portal Supplier", buildSupplierPortalPage());
         register("users", "Pengguna & role", usersPage = buildUsersPage());
         workspace.add(pages, BorderLayout.CENTER);
         return workspace;
@@ -270,13 +284,16 @@ final class InventoryFrame extends JFrame {
         JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         right.setOpaque(false);
         JPanel notification = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 0)); notification.setOpaque(false);
-        JLabel bell = new JLabel("\uD83D\uDD14"); bell.setForeground(GREEN); bell.setFont(new Font("Segoe UI Symbol", Font.PLAIN, 16));
-        notificationBadge = new JLabel(String.valueOf(alertRepository.findByActiveTrue().size()), SwingConstants.CENTER);
+        JButton bell = secondaryButton("\uD83D\uDD14");
+        bell.setToolTipText("Lihat notifikasi inventaris aktif");
+        bell.getAccessibleContext().setAccessibleName("Notifikasi inventaris");
+        bell.addActionListener(event -> showNotifications());
+        notificationBadge = new JLabel(String.valueOf(alertInbox.unreadCount(user.getId())), SwingConstants.CENTER);
         notificationBadge.setOpaque(true); notificationBadge.setBackground(new Color(220, 53, 69)); notificationBadge.setForeground(Color.WHITE);
         notificationBadge.setFont(new Font("Segoe UI", Font.BOLD, 10)); notificationBadge.setPreferredSize(new Dimension(20, 20));
         notificationBadge.putClientProperty(FlatClientProperties.STYLE, "arc: 999;");
         notification.add(bell); notification.add(notificationBadge);
-        JLabel identity = new JLabel("warehouse  ·  " + roleLabel());
+        JLabel identity = new JLabel(user.getUsername() + "  ·  " + roleLabel());
         identity.setOpaque(true); identity.setBackground(Color.WHITE); identity.setForeground(GREEN);
         identity.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(BORDER), new EmptyBorder(6, 12, 6, 12)));
         identity.putClientProperty(FlatClientProperties.STYLE, "arc: 16;");
@@ -312,6 +329,7 @@ final class InventoryFrame extends JFrame {
                 case "opname" -> refreshOpnames();
                 case "packages" -> refreshPackages();
                 case "users" -> refreshUsers();
+                case "supplier-portal" -> refreshSupplierPortal();
                 default -> { }
             }
         } catch (RuntimeException exception) {
@@ -388,7 +406,7 @@ final class InventoryFrame extends JFrame {
             case "Tanggal Kedaluwarsa" -> alert.getKind() != AlertNotification.Kind.LOW_STOCK;
             default -> true;
         }).toList();
-        notificationBadge.setText(String.valueOf(alertRepository.findByActiveTrue().size()));
+        refreshNotificationCount();
         dashboardAlertCount.setText(alerts.size() + " peringatan"); dashboardAlertRows.removeAll();
         for (AlertNotification alert : alerts) {
             JPanel row = new JPanel(new BorderLayout(12, 0)); row.setOpaque(false);
@@ -424,6 +442,89 @@ final class InventoryFrame extends JFrame {
         }
         if (alerts.isEmpty()) dashboardAlertRows.add(new JLabel("Tidak ada peringatan aktif."));
         dashboardAlertRows.revalidate(); dashboardAlertRows.repaint();
+    }
+
+    private void refreshNotificationCount() {
+        if (notificationBadge != null) {
+            long count = alertInbox.unreadCount(user.getId());
+            notificationBadge.setText(count > 99 ? "99+" : String.valueOf(count));
+            notificationBadge.setToolTipText(count + " notifikasi belum dibaca");
+        }
+    }
+
+    private void showNotifications() {
+        try {
+            JTable table = table("ID", "Status", "Jenis", "Notifikasi", "Waktu");
+            table.getColumnModel().removeColumn(table.getColumnModel().getColumn(0));
+            Runnable reload = () -> {
+                fill(table, alertInbox.activeForUser(user.getId()).stream().map(alert -> new Object[]{
+                        alert.id(), alert.read() ? "Dibaca" : "Baru", alert.kind().name(), alert.message(),
+                        formatInstant(alert.createdAt())
+                }).toList());
+                refreshNotificationCount();
+            };
+            reload.run();
+
+            JPanel content = new JPanel(new BorderLayout(0, 12));
+            content.setBorder(new EmptyBorder(14, 14, 10, 14));
+            content.add(new JScrollPane(table), BorderLayout.CENTER);
+            JPanel actions = actionBar();
+            JButton refresh = secondaryButton("Muat ulang");
+            refresh.addActionListener(event -> {
+                try { reload.run(); }
+                catch (RuntimeException exception) { showError(exception); }
+            });
+            JButton markRead = secondaryButton("Tandai dibaca");
+            markRead.addActionListener(event -> updateSelectedAlertReadState(table, true, reload));
+            JButton markUnread = secondaryButton("Tandai belum dibaca");
+            markUnread.addActionListener(event -> updateSelectedAlertReadState(table, false, reload));
+            JButton markAllRead = secondaryButton("Tandai semua dibaca");
+            markAllRead.addActionListener(event -> {
+                try { alertInbox.markAllRead(user.getId()); reload.run(); }
+                catch (RuntimeException exception) { showError(exception); }
+            });
+            JButton openDashboard = primaryButton("Buka dashboard");
+            openDashboard.addActionListener(event -> {
+                Window window = SwingUtilities.getWindowAncestor(content);
+                if (window != null) window.dispose();
+                navigate("dashboard");
+            });
+            JButton close = secondaryButton("Tutup");
+            close.addActionListener(event -> {
+                Window window = SwingUtilities.getWindowAncestor(content);
+                if (window != null) window.dispose();
+            });
+            actions.add(refresh); actions.add(markRead); actions.add(markUnread); actions.add(markAllRead);
+            actions.add(openDashboard); actions.add(close);
+            content.add(actions, BorderLayout.SOUTH);
+
+            JDialog dialog = new JDialog(this, "Notifikasi inventaris", true);
+            dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            dialog.setContentPane(content);
+            dialog.setSize(760, 430);
+            dialog.setMinimumSize(new Dimension(560, 320));
+            dialog.setLocationRelativeTo(this);
+            dialog.setVisible(true);
+        } catch (RuntimeException exception) {
+            showError(exception);
+        }
+    }
+
+    private void updateSelectedAlertReadState(JTable table, boolean read, Runnable reload) {
+        int selectedRow = table.getSelectedRow();
+        if (selectedRow < 0) {
+            showError(new IllegalArgumentException("Pilih notifikasi terlebih dahulu."));
+            return;
+        }
+        try {
+            int modelRow = table.convertRowIndexToModel(selectedRow);
+            Long alertId = ((Number) table.getModel().getValueAt(modelRow, 0)).longValue();
+            if (read) alertInbox.markRead(alertId, user.getId());
+            else alertInbox.markUnread(alertId, user.getId());
+            reload.run();
+        } catch (RuntimeException exception) {
+            showError(exception);
+        }
     }
 
     private JPanel buildItemsPage() {
@@ -1131,25 +1232,111 @@ final class InventoryFrame extends JFrame {
     }
 
     private JPanel buildUsersPage() {
-        JPanel page = pagePanel("Kelola akun yang tersimpan pada tabel users, roles, dan user_roles.");
-        usersTable = table("ID", "Nama pengguna", "Role", "Status");
+        JPanel page = pagePanel("Kelola role, email akun, dan pengiriman alert inventaris. Kunci Resend dibaca dari konfigurasi aplikasi.");
+        usersTable = table("ID", "Nama pengguna", "Email", "Role", "Status");
+        usersTable.getColumnModel().getColumn(0).setMinWidth(0);
+        usersTable.getColumnModel().getColumn(0).setMaxWidth(0);
+        usersTable.getColumnModel().getColumn(0).setPreferredWidth(0);
         JPanel actions = actionBar();
         JButton add = primaryButton("Tambah pengguna");
+        JButton email = secondaryButton("Atur email");
+        JButton resetEmail = secondaryButton("Kirim reset password");
+        JButton testEmail = secondaryButton("Uji Resend");
+        JButton lowStockEmail = secondaryButton("Kirim alert stok kritis");
         JButton password = secondaryButton("Ubah password");
         JButton delete = dangerButton("Hapus pengguna");
         add.addActionListener(event -> createUser());
+        email.addActionListener(event -> editUserEmail());
+        resetEmail.addActionListener(event -> sendUserPasswordReset());
+        testEmail.addActionListener(event -> sendSelectedUserTestEmail());
+        lowStockEmail.addActionListener(event -> sendCriticalStockSummary());
         password.addActionListener(event -> changeUserPassword());
         delete.addActionListener(event -> deleteUser());
-        actions.add(add); actions.add(password); actions.add(delete);
+        actions.add(add); actions.add(email); actions.add(resetEmail); actions.add(testEmail);
+        actions.add(lowStockEmail); actions.add(password); actions.add(delete);
         page.add(actions, BorderLayout.NORTH);
         page.add(contentPanel("Pengguna aplikasi", usersTable), BorderLayout.CENTER);
+        JLabel resendStatus = new JLabel(resendEmails.isConfigured()
+                ? "Resend aktif — alert stok kritis diperiksa setiap 30 detik."
+                : "Resend belum aktif — isi RESEND_API_KEY dan RESEND_FROM pada .env lalu jalankan ulang aplikasi.");
+        resendStatus.setForeground(resendEmails.isConfigured() ? new Color(35, 112, 74) : new Color(155, 94, 25));
+        resendStatus.setBorder(new EmptyBorder(8, 4, 0, 4));
+        page.add(resendStatus, BorderLayout.SOUTH);
         return page;
     }
 
     private void refreshUsers() {
         fill(usersTable, users.findAllByOrderByUsernameAsc().stream().map(u -> new Object[]{u.getId(), u.getUsername(),
+                u.getEmail() == null ? "Belum diatur" : u.getEmail(),
                 u.getRoles().stream().map(Role::getName).map(InventoryFrame::roleDisplayName).collect(Collectors.joining(", ")),
                 u.isEnabled() ? "Aktif" : "Nonaktif"}).toList());
+    }
+
+    private void editUserEmail() {
+        withSelected(usersTable, () -> {
+            long id = Long.parseLong(selected(usersTable, 0));
+            JTextField email = new JTextField("Belum diatur".equals(selected(usersTable, 2)) ? "" : selected(usersTable, 2), 26);
+            JPanel form = formGrid();
+            addFormField(form, "Email akun", email);
+            int result = JOptionPane.showConfirmDialog(this, form, "Atur email akun", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+            if (result != JOptionPane.OK_OPTION) return;
+            try {
+                userAdministration.updateUserEmail(id, email.getText());
+                refreshUsers(); showSuccess("Email akun berhasil disimpan.");
+            } catch (RuntimeException exception) { showError(exception); }
+        });
+    }
+
+    private void sendUserPasswordReset() {
+        withSelected(usersTable, () -> {
+            String email = selected(usersTable, 2);
+            if (email == null || email.isBlank() || "Belum diatur".equals(email)) {
+                showError(new IllegalArgumentException("Atur email akun terlebih dahulu."));
+                return;
+            }
+            try {
+                passwordResets.requestReset(email);
+                showSuccess("Jika Resend aktif, kode reset telah diminta untuk email akun tersebut.");
+            } catch (RuntimeException exception) { showError(exception); }
+        });
+    }
+
+    private void sendSelectedUserTestEmail() {
+        withSelected(usersTable, () -> {
+            String email = selected(usersTable, 2);
+            if (email == null || email.isBlank() || "Belum diatur".equals(email)) {
+                showError(new IllegalArgumentException("Atur email akun terlebih dahulu."));
+                return;
+            }
+            try {
+                lowStockEmails.sendTestEmail(email);
+                showSuccess("Email uji berhasil dikirim ke " + email + ".");
+            } catch (RuntimeException exception) { showError(exception); }
+        });
+    }
+
+    private void sendCriticalStockSummary() {
+        if (JOptionPane.showConfirmDialog(this, "Kirim ringkasan barang yang stoknya kritis ke pengguna inventory ber-email?",
+                "Konfirmasi email alert", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
+        try {
+            int itemCount = lowStockEmails.sendAllLowStockWarnings();
+            showSuccess(itemCount == 0 ? "Tidak ada barang yang mencapai batas stok minimum."
+                    : "Ringkasan alert stok kritis dikirim untuk " + itemCount + " barang.");
+        } catch (RuntimeException exception) { showError(exception); }
+    }
+
+    private JPanel buildSupplierPortalPage() {
+        JPanel page = pagePanel("Riwayat penerimaan barang untuk supplier yang sedang login.");
+        supplierDeliveriesTable = table("No. batch", "SKU", "Nama barang", "Jumlah diterima", "Sisa stok", "Harga/unit", "Kedaluwarsa");
+        page.add(contentPanel("Riwayat pasokan Anda", supplierDeliveriesTable), BorderLayout.CENTER);
+        return page;
+    }
+
+    private void refreshSupplierPortal() {
+        var deliveries = supplierPortal.deliveries(user.getUsername());
+        fill(supplierDeliveriesTable, deliveries.stream().map(row -> new Object[]{row.batchId(), row.sku(), row.itemName(),
+                quantity(row.receivedQty()), quantity(row.remainingQty()), rupiah(row.unitPrice()),
+                row.expiryDate() == null ? "-" : row.expiryDate()}).toList());
     }
 
     private void showItemEditor(Item item) {
@@ -1455,18 +1642,38 @@ final class InventoryFrame extends JFrame {
 
     private void createUser() {
         JTextField username = new JTextField(18);
+        JTextField email = new JTextField(22);
         JPasswordField password = new JPasswordField(18);
         userRole = new JComboBox<>(roles.findAllByOrderByNameAsc().stream()
+                .filter(role -> Set.of("ROLE_SUPER_ADMIN", "ROLE_OPERATIONAL_MANAGER", "ROLE_PURCHASING", "ROLE_CASHIER", "ROLE_SUPPLIER")
+                        .contains(role.getName()))
                 .map(role -> new RoleChoice(role.getId(), roleDisplayName(role.getName()))).toArray(RoleChoice[]::new));
+        JComboBox<SupplierChoice> supplierAccount = new JComboBox<>();
+        supplierRepository.findAllByActiveTrueOrderByNameAsc().forEach(supplier ->
+                supplierAccount.addItem(new SupplierChoice(supplier.getId(), supplier.getName())));
+        supplierAccount.setEnabled(false);
+        userRole.addActionListener(event -> {
+            boolean supplierRole = userRole.getSelectedItem() instanceof RoleChoice selected
+                    && selected.name().equals("Supplier");
+            supplierAccount.setEnabled(supplierRole);
+        });
         JPanel form = formGrid();
         addFormField(form, "Nama pengguna", username);
+        addFormField(form, "Email untuk alert dan reset password", email);
         addFormField(form, "Password", password);
         addFormField(form, "Role", userRole);
+        addFormField(form, "Supplier", supplierAccount);
         int result = JOptionPane.showConfirmDialog(this, form, "Tambah pengguna", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
         if (result != JOptionPane.OK_OPTION) return;
         try {
+            if (email.getText().isBlank()) throw new IllegalArgumentException("Email wajib diisi agar akun menerima alert dan reset password.");
             RoleChoice choice = requiredChoice(userRole, "Pilih role.");
-            userAdministration.createUser(username.getText(), new String(password.getPassword()), choice.id());
+            if (choice.name().equals("Supplier")) {
+                SupplierChoice supplier = requiredChoice(supplierAccount, "Pilih supplier untuk akun ini.");
+                userAdministration.createSupplierUser(username.getText(), new String(password.getPassword()), email.getText(), choice.id(), supplier.id());
+            } else {
+                userAdministration.createUser(username.getText(), new String(password.getPassword()), email.getText(), choice.id());
+            }
             refreshUsers(); showSuccess("Pengguna berhasil dibuat.");
         } catch (RuntimeException exception) { showError(exception); }
     }
@@ -1692,13 +1899,23 @@ final class InventoryFrame extends JFrame {
     }
 
     private void addFormField(JPanel form, String label, JComponent input) {
+        int fieldIndex = form.getComponentCount();
+        int column = fieldIndex % 2;
+        int row = fieldIndex / 2;
+        JPanel field = new JPanel(new BorderLayout(0, 6));
+        field.setOpaque(false);
+        JLabel fieldLabel = new JLabel(label);
+        fieldLabel.setForeground(new Color(55, 68, 60));
+        fieldLabel.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        fieldLabel.setLabelFor(input);
+        field.add(fieldLabel, BorderLayout.NORTH);
+        field.add(input, BorderLayout.CENTER);
+
         GridBagConstraints c = new GridBagConstraints();
-        c.gridx = 0; c.gridy = form.getComponentCount() / 2;
-        c.anchor = GridBagConstraints.LINE_START; c.insets = new Insets(5, 4, 5, 14);
-        form.add(new JLabel(label), c);
-        c.gridx = 1; c.weightx = 1; c.fill = GridBagConstraints.HORIZONTAL;
-        c.insets = new Insets(5, 0, 5, 4);
-        form.add(input, c);
+        c.gridx = column; c.gridy = row; c.gridwidth = 1;
+        c.weightx = 0.5; c.fill = GridBagConstraints.HORIZONTAL;
+        c.anchor = GridBagConstraints.NORTHWEST; c.insets = new Insets(6, 4, 8, 10);
+        form.add(field, c);
     }
 
     private JTable table(String... columns) {
@@ -1782,21 +1999,23 @@ final class InventoryFrame extends JFrame {
     }
 
     private String roleLabel() {
-        if (hasRole("ROLE_SUPER_ADMIN")) return "Super Admin";
-        if (hasRole("ROLE_OPERATIONAL_MANAGER")) return "Manajer";
+        if (hasRole("ROLE_SUPER_ADMIN")) return "Superadmin";
+        if (hasRole("ROLE_OPERATIONAL_MANAGER")) return "Manager";
         if (hasRole("ROLE_HEAD_WAREHOUSE")) return "Kepala Gudang";
         if (hasRole("ROLE_PURCHASING")) return "Purchasing";
-        if (hasRole("ROLE_CASHIER")) return "Kasir";
+        if (hasRole("ROLE_CASHIER")) return "Cashier";
+        if (hasRole("ROLE_SUPPLIER")) return "Supplier";
         return "Pengguna";
     }
 
     private static String roleDisplayName(String role) {
         return switch (role) {
             case "ROLE_SUPER_ADMIN" -> "Superadmin";
-            case "ROLE_OPERATIONAL_MANAGER" -> "Manajer";
+            case "ROLE_OPERATIONAL_MANAGER" -> "Manager";
             case "ROLE_HEAD_WAREHOUSE" -> "Kepala Gudang";
             case "ROLE_PURCHASING" -> "Purchasing";
-            case "ROLE_CASHIER" -> "Kasir";
+            case "ROLE_CASHIER" -> "Cashier";
+            case "ROLE_SUPPLIER" -> "Supplier";
             case "ROLE_USER" -> "Pengguna";
             default -> role;
         };

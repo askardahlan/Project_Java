@@ -11,10 +11,10 @@ Aplikasi desktop inventaris untuk mencatat barang masuk dan keluar, mengelola ma
    mysql -u root -p -e "CREATE DATABASE inventory_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
    ```
 
-   Hibernate membuat tabel entity yang belum ada dan menambahkan kolom entity yang hilang saat aplikasi mulai. Perubahan harga SKU/supplier tersedia sebagai migrasi SQL aditif [V12](src/main/resources/db/migration-mysql/V12__add_master_and_supplier_item_prices.sql).
+   Untuk instalasi baru yang kosong, jalankan [baseline skema MariaDB/MySQL](src/main/resources/db/schema-mysql.sql) satu kali setelah membuat database. Aplikasi kemudian mengisi lookup kategori dan satuan yang belum ada.
 3. Pengaturan bawaan memakai `localhost:3306`, user `root`, dan password kosong. Jika berbeda, atur `DB_URL`, `DB_USERNAME`, dan `DB_PASSWORD` di `.env` atau environment. Contoh konfigurasi tersedia di [.env.example](.env.example).
 
-Hibernate memakai `ddl-auto=update`; Flyway tidak diaktifkan karena folder migrasi lama mencakup beberapa tahap skema historis. Tinjau dan jalankan migrasi SQL aditif yang sesuai sebelum memakai database lain.
+Hibernate hanya memvalidasi skema (`ddl-auto=validate`) dan tidak membuat atau mengubah tabel saat startup. Flyway tetap nonaktif karena migration historis bukan jalur upgrade aman untuk semua database. Untuk database lama, cadangkan dan tinjau skema/data dahulu; jangan jalankan baseline pada database berisi data atau migration historis secara otomatis. Lihat [panduan skema database](docs/DATABASE_SCHEMA.md) untuk prosedur database baru dan database lama.
 
 ## Menjalankan aplikasi
 
@@ -36,6 +36,10 @@ java -jar target/Prototype.FNB.jar
 ```
 
 Java 21 atau lebih baru diperlukan. Atur `APP_DESKTOP_ENABLED=false` untuk menjalankan proses tanpa membuka jendela Swing, misalnya pada server tanpa desktop.
+
+Role akun baru yang tersedia untuk Superadmin adalah Superadmin, Manager, Purchasing, Cashier, dan Supplier. Akun Supplier harus ditautkan ke satu supplier aktif; setelah login, Supplier hanya melihat riwayat penerimaan miliknya. Status baca notifikasi disimpan per akun. Untuk database yang sudah digunakan, terapkan migration aditif V13, V14, dan V15 sesuai [panduan skema](docs/DATABASE_SCHEMA.md) sebelum menjalankan build terbaru.
+
+Alert stok kritis diperiksa setiap 30 detik dan dikirim melalui Resend kepada akun aktif ber-role Superadmin, Manager, Kepala Gudang, atau Purchasing yang memiliki email. Atur `RESEND_API_KEY` dan `RESEND_FROM` di `.env`; Superadmin dapat mengatur email akun, mengirim email uji, dan meminta ringkasan stok kritis dari menu Pengguna & role. Akun dapat meminta kode reset password dari layar login; kode sekali pakai berlaku 20 menit. Database lama perlu migration V15 untuk email pengguna dan penyimpanan token reset.
 
 ## Alur inventaris
 

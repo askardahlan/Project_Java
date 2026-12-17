@@ -16,7 +16,7 @@ import com.inventori.fnb.service.UserAdministrationService;
 public class UserBootstrap {
     private static final String[] DEFAULT_ROLES = {
             "ROLE_SUPER_ADMIN", "ROLE_HEAD_WAREHOUSE", "ROLE_PURCHASING", "ROLE_CASHIER",
-            "ROLE_OPERATIONAL_MANAGER", "ROLE_USER"
+            "ROLE_OPERATIONAL_MANAGER", "ROLE_SUPPLIER", "ROLE_USER"
     };
 
     @Bean

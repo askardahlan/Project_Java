@@ -6,10 +6,12 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Frame;
+import java.awt.FlowLayout;
 import java.awt.GraphicsEnvironment;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
+import java.util.prefs.Preferences;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -53,12 +55,14 @@ import com.inventori.fnb.service.MenuPackageService;
 import com.inventori.fnb.service.ReportExportService;
 import com.inventori.fnb.service.StockOpnameService;
 import com.inventori.fnb.service.UserAdministrationService;
+import com.inventori.fnb.service.PasswordResetService;
 
 @org.springframework.stereotype.Component
 @ConditionalOnProperty(name = "app.desktop.enabled", havingValue = "true", matchIfMissing = true)
 @Order(Ordered.LOWEST_PRECEDENCE)
 public class SwingDesktopRunner implements ApplicationRunner {
     private static final Logger log = LoggerFactory.getLogger(SwingDesktopRunner.class);
+    private static final String REMEMBERED_USERNAME_KEY = "remembered-username";
 
     private final UserRepository users;
     private final RoleRepository roles;
@@ -132,10 +136,12 @@ public class SwingDesktopRunner implements ApplicationRunner {
                 .orElseThrow(() -> new IllegalStateException("Role Super Admin belum tersedia."));
         while (context.isActive()) {
             JTextField username = new JTextField("admin", 20);
+            JTextField email = new JTextField(20);
             JPasswordField password = new JPasswordField(20);
             JPasswordField confirmation = new JPasswordField(20);
             JPanel form = formPanel();
             addField(form, "Nama pengguna", username);
+            addField(form, "Email pemulihan akun", email);
             addField(form, "Password (min. 8 karakter)", password);
             addField(form, "Ulangi password", confirmation);
             int result = JOptionPane.showConfirmDialog(null, form,
@@ -147,8 +153,13 @@ public class SwingDesktopRunner implements ApplicationRunner {
                         JOptionPane.WARNING_MESSAGE);
                 continue;
             }
+            if (email.getText().isBlank()) {
+                JOptionPane.showMessageDialog(null, "Email wajib diisi untuk alert dan pemulihan password.", "Data belum valid",
+                        JOptionPane.WARNING_MESSAGE);
+                continue;
+            }
             try {
-                userAdministration.createUser(username.getText(), rawPassword, admin.getId());
+                userAdministration.createUser(username.getText(), rawPassword, email.getText(), admin.getId());
                 JOptionPane.showMessageDialog(null, "Akun administrator berhasil dibuat. Silakan masuk.",
                         "Setup selesai", JOptionPane.INFORMATION_MESSAGE);
                 return true;
@@ -193,14 +204,16 @@ public class SwingDesktopRunner implements ApplicationRunner {
             formColumn.setAlignmentX(Component.CENTER_ALIGNMENT);
             JLabel heading = new JLabel("Masuk ke Akun"); heading.setForeground(new Color(24, 38, 29));
             heading.setFont(new Font("Segoe UI", Font.BOLD, 21)); heading.setAlignmentX(Component.LEFT_ALIGNMENT);
-            JLabel description = new JLabel("<html><div style='width:340px'>Masukkan username atau email dan kata sandi Anda untuk melanjutkan.</div></html>");
+            JLabel description = new JLabel("<html><div style='width:340px'>Masukkan username dan kata sandi Anda untuk melanjutkan.</div></html>");
             description.setForeground(new Color(112, 124, 116)); description.setFont(new Font("Segoe UI", Font.PLAIN, 12));
             description.setAlignmentX(Component.LEFT_ALIGNMENT);
             formColumn.add(heading); addLoginGap(formColumn, 6); formColumn.add(description); addLoginGap(formColumn, 22);
 
-            JLabel usernameLabel = loginLabel("Email atau Username"); usernameLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
-            JTextField username = new JTextField(25); username.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT,
-                    "warehouse atau manager@ayambasah.id");
+            JLabel usernameLabel = loginLabel("Username"); usernameLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+            Preferences preferences = Preferences.userNodeForPackage(SwingDesktopRunner.class);
+            String rememberedUsername = preferences.get(REMEMBERED_USERNAME_KEY, "");
+            JTextField username = new JTextField(rememberedUsername, 25); username.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT,
+                    "contoh: warehouse atau manager");
             JPanel usernameField = loginInput("♙", username); usernameField.setAlignmentX(Component.LEFT_ALIGNMENT);
             formColumn.add(usernameLabel); addLoginGap(formColumn, 7); formColumn.add(usernameField); addLoginGap(formColumn, 16);
 
@@ -214,11 +227,20 @@ public class SwingDesktopRunner implements ApplicationRunner {
             passwordInput.add(eye, BorderLayout.EAST); passwordInput.setAlignmentX(Component.LEFT_ALIGNMENT);
             formColumn.add(passwordLabel); addLoginGap(formColumn, 7); formColumn.add(passwordInput); addLoginGap(formColumn, 13);
 
-            JPanel options = new JPanel(new BorderLayout()); options.setOpaque(false); options.setAlignmentX(Component.LEFT_ALIGNMENT);
+            JButton forgotPassword = new JButton("Lupa password? Kirim kode ke email");
+            forgotPassword.setBorderPainted(false); forgotPassword.setContentAreaFilled(false); forgotPassword.setFocusPainted(false);
+            forgotPassword.setForeground(new Color(17, 91, 63)); forgotPassword.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+            forgotPassword.setAlignmentX(Component.LEFT_ALIGNMENT);
+            forgotPassword.addActionListener(event -> showForgotPasswordFlow());
+            formColumn.add(forgotPassword); addLoginGap(formColumn, 10);
+
+            JPanel options = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0)); options.setOpaque(false); options.setAlignmentX(Component.LEFT_ALIGNMENT);
             options.setPreferredSize(new Dimension(360, 28)); options.setMaximumSize(new Dimension(360, 28));
-            JCheckBox remember = new JCheckBox("Ingat saya"); remember.setOpaque(false); remember.setForeground(new Color(255, 255, 255));
-            remember.setFont(new Font("Segoe UI", Font.PLAIN, 12)); remember.setToolTipText("Preferensi ingat saya belum tersedia.");
-            options.add(remember, BorderLayout.WEST);
+            JCheckBox remember = new JCheckBox("Ingat username di perangkat ini", !rememberedUsername.isBlank());
+            remember.setOpaque(false); remember.setForeground(new Color(55, 68, 60));
+            remember.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+            remember.setToolTipText("Hanya username yang disimpan; kata sandi tidak disimpan.");
+            options.add(remember);
             formColumn.add(options); addLoginGap(formColumn, 20);
 
             JButton submit = new JButton("<html><span style='color:#FFFFFF;'>Masuk ke Dashboard</span></html>");
@@ -269,12 +291,51 @@ public class SwingDesktopRunner implements ApplicationRunner {
             User user = users.findByUsername(username.getText().trim()).orElse(null);
             if (user != null && user.isEnabled()
                     && passwordEncoder.matches(new String(password.getPassword()), user.getPassword())) {
+                if (remember.isSelected()) preferences.put(REMEMBERED_USERNAME_KEY, user.getUsername());
+                else preferences.remove(REMEMBERED_USERNAME_KEY);
                 return user;
             }
             JOptionPane.showMessageDialog(null, "Nama pengguna atau password salah.", "Gagal masuk",
                     JOptionPane.WARNING_MESSAGE);
         }
         return null;
+    }
+
+    private void showForgotPasswordFlow() {
+        String email = JOptionPane.showInputDialog(null, "Masukkan email yang terdaftar pada akun Anda.",
+                "Lupa password", JOptionPane.QUESTION_MESSAGE);
+        if (email == null || email.isBlank()) return;
+        try {
+            context.getBean(PasswordResetService.class).requestReset(email);
+        } catch (RuntimeException exception) {
+            JOptionPane.showMessageDialog(null, safeMessage(exception), "Permintaan reset gagal", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        JOptionPane.showMessageDialog(null,
+                "Jika email cocok dengan akun dan Resend aktif, kode berlaku 20 menit akan dikirim. Periksa inbox atau spam.",
+                "Permintaan reset password", JOptionPane.INFORMATION_MESSAGE);
+
+        JTextField token = new JTextField(32);
+        JPasswordField newPassword = new JPasswordField(24);
+        JPasswordField confirmation = new JPasswordField(24);
+        JPanel form = formPanel();
+        addField(form, "Kode dari email", token);
+        addField(form, "Password baru (min. 8 karakter)", newPassword);
+        addField(form, "Ulangi password baru", confirmation);
+        int result = JOptionPane.showConfirmDialog(null, form, "Atur ulang password",
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+        if (result != JOptionPane.OK_OPTION) return;
+        if (!java.util.Arrays.equals(newPassword.getPassword(), confirmation.getPassword())) {
+            JOptionPane.showMessageDialog(null, "Password dan konfirmasi tidak sama.", "Data belum valid", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        try {
+            context.getBean(PasswordResetService.class).resetPassword(token.getText(), new String(newPassword.getPassword()));
+            JOptionPane.showMessageDialog(null, "Password berhasil diubah. Silakan masuk dengan password baru.",
+                    "Reset selesai", JOptionPane.INFORMATION_MESSAGE);
+        } catch (RuntimeException exception) {
+            JOptionPane.showMessageDialog(null, safeMessage(exception), "Reset gagal", JOptionPane.WARNING_MESSAGE);
+        }
     }
 
     private static JLabel loginLabel(String text) {

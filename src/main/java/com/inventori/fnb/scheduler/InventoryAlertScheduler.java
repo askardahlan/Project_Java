@@ -9,6 +9,6 @@ public class InventoryAlertScheduler {
     private final AlertService alertService;
     public InventoryAlertScheduler(AlertService alertService) { this.alertService = alertService; }
 
-    @Scheduled(cron = "0 0 7 * * *")
+    @Scheduled(fixedDelayString = "${inventory.alert.refresh-ms:30000}", initialDelayString = "${inventory.alert.initial-delay-ms:15000}")
     public void refreshInventoryAlerts() { alertService.refreshAlerts(); }
 }
