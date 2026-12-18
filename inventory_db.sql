@@ -3,13 +3,14 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 17, 2026 at 02:50 AM
+-- Generation Time: Dec 17, 2026 at 05:31 AM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
 SET time_zone = "+00:00";
+SET FOREIGN_KEY_CHECKS = 0;
 
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
@@ -20,7 +21,8 @@ SET time_zone = "+00:00";
 --
 -- Database: `inventory_db`
 --
-CREATE DATABASE IF NOT EXISTS `inventory_db` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+CREATE DATABASE IF NOT EXISTS `inventory_db` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+ALTER DATABASE `inventory_db` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE `inventory_db`;
 
 -- --------------------------------------------------------
@@ -110,19 +112,33 @@ INSERT INTO `alert_notifications` (`id`, `alert_key`, `kind`, `item_sku`, `batch
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `alert_notification_reads`
+--
+
+DROP TABLE IF EXISTS `alert_notification_reads`;
+CREATE TABLE `alert_notification_reads` (
+  `id` bigint(20) NOT NULL,
+  `alert_id` bigint(20) NOT NULL,
+  `user_id` bigint(20) NOT NULL,
+  `read_at` timestamp(6) NOT NULL DEFAULT current_timestamp(6)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `cashier_transactions`
 --
 
 DROP TABLE IF EXISTS `cashier_transactions`;
 CREATE TABLE `cashier_transactions` (
   `id` bigint(20) NOT NULL,
-  `created_at` datetime(6) NOT NULL,
+  `created_at` timestamp(6) NOT NULL,
   `menu_name` varchar(100) NOT NULL,
   `no_meja` varchar(40) NOT NULL,
   `nomor_struk` varchar(80) NOT NULL,
   `portions` decimal(14,3) NOT NULL,
   `menu_paket_id` bigint(20) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -380,7 +396,7 @@ INSERT INTO `roles` (`id`, `role_name`, `description`) VALUES
 DROP TABLE IF EXISTS `stock_movements`;
 CREATE TABLE `stock_movements` (
   `id` bigint(20) NOT NULL,
-  `item_sku` varchar(40) DEFAULT NULL,
+  `item_sku` varchar(40) NOT NULL,
   `batch_id` bigint(20) DEFAULT NULL,
   `type` varchar(30) NOT NULL,
   `quantity` decimal(14,3) NOT NULL,
@@ -479,7 +495,7 @@ CREATE TABLE `supplier_item_prices` (
   `unit_price` decimal(14,2) NOT NULL,
   `item_sku` varchar(40) NOT NULL,
   `supplier_id` bigint(20) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -518,7 +534,23 @@ CREATE TABLE `users` (
   `id` bigint(20) NOT NULL,
   `username` varchar(80) NOT NULL,
   `password_hash` varchar(100) NOT NULL,
-  `enabled` tinyint(1) NOT NULL DEFAULT 1
+  `email` varchar(160) DEFAULT NULL,
+  `enabled` tinyint(1) NOT NULL DEFAULT 1,
+  `supplier_id` bigint(20) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Table structure for table `password_reset_tokens`
+--
+
+DROP TABLE IF EXISTS `password_reset_tokens`;
+CREATE TABLE `password_reset_tokens` (
+  `id` bigint(20) NOT NULL,
+  `user_id` bigint(20) NOT NULL,
+  `token_hash` varchar(64) NOT NULL,
+  `created_at` timestamp(6) NOT NULL DEFAULT current_timestamp(6),
+  `expires_at` timestamp(6) NOT NULL DEFAULT current_timestamp(6),
+  `used_at` timestamp(6) NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
@@ -567,7 +599,7 @@ INSERT INTO `user_roles` (`user_id`, `role_id`) VALUES
 DROP TABLE IF EXISTS `inventory_logs`;
 
 DROP VIEW IF EXISTS `inventory_logs`;
-CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`localhost` SQL SECURITY DEFINER VIEW `inventory_logs`  AS SELECT `stock_movements`.`id` AS `id`, `stock_movements`.`item_sku` AS `item_sku`, `stock_movements`.`batch_id` AS `batch_id`, `stock_movements`.`type` AS `type`, `stock_movements`.`quantity` AS `quantity`, `stock_movements`.`reference_note` AS `reference_note`, `stock_movements`.`reason` AS `reason`, `stock_movements`.`created_at` AS `created_at` FROM `stock_movements` ;
+CREATE ALGORITHM=UNDEFINED SQL SECURITY INVOKER VIEW `inventory_logs` AS SELECT `stock_movements`.`id` AS `id`, `stock_movements`.`item_sku` AS `item_sku`, `stock_movements`.`batch_id` AS `batch_id`, `stock_movements`.`type` AS `type`, `stock_movements`.`quantity` AS `quantity`, `stock_movements`.`reference_note` AS `reference_note`, `stock_movements`.`reason` AS `reason`, `stock_movements`.`created_at` AS `created_at` FROM `stock_movements`;
 
 --
 -- Indexes for dumped tables
@@ -582,6 +614,14 @@ ALTER TABLE `alert_notifications`
   ADD KEY `fk_alert_batch` (`batch_id`),
   ADD KEY `idx_alert_active` (`active`,`kind`),
   ADD KEY `fk_alert_sku` (`item_sku`);
+
+--
+-- Indexes for table `alert_notification_reads`
+--
+ALTER TABLE `alert_notification_reads`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_alert_read_user` (`alert_id`,`user_id`),
+  ADD KEY `idx_alert_read_user` (`user_id`);
 
 --
 -- Indexes for table `cashier_transactions`
@@ -601,11 +641,10 @@ ALTER TABLE `categories`
 -- Indexes for table `items`
 --
 ALTER TABLE `items`
-  ADD UNIQUE KEY `sku` (`sku`),
+  ADD PRIMARY KEY (`sku`),
   ADD UNIQUE KEY `uq_items_name` (`name`),
   ADD KEY `fk_items_category` (`category`),
-  ADD KEY `fk_items_base_unit` (`base_unit`),
-  ADD KEY `idx_items_sku` (`sku`);
+  ADD KEY `fk_items_base_unit` (`base_unit`);
 
 --
 -- Indexes for table `item_batches`
@@ -629,9 +668,16 @@ ALTER TABLE `menu_packages`
 --
 ALTER TABLE `package_components`
   ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `uq_package_component_sku` (`recipe_id`,`item_sku`),
   ADD UNIQUE KEY `UK5tigs4ka398hv7ai327ejvd8p` (`recipe_id`,`item_sku`),
   ADD KEY `fk_package_components_sku` (`item_sku`);
+
+--
+-- Indexes for table `password_reset_tokens`
+--
+ALTER TABLE `password_reset_tokens`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_password_reset_user` (`user_id`),
+  ADD UNIQUE KEY `uq_password_reset_hash` (`token_hash`);
 
 --
 -- Indexes for table `roles`
@@ -656,7 +702,6 @@ ALTER TABLE `stock_movements`
 ALTER TABLE `stock_opnames`
   ADD PRIMARY KEY (`id`),
   ADD KEY `idx_stock_opnames_status_created` (`status`,`created_at`),
-  ADD KEY `fk_stock_opnames_sku` (`item_sku`),
   ADD KEY `idx_stock_opnames_item` (`item_sku`);
 
 --
@@ -684,7 +729,9 @@ ALTER TABLE `units`
 --
 ALTER TABLE `users`
   ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `username` (`username`);
+  ADD UNIQUE KEY `username` (`username`),
+  ADD UNIQUE KEY `uq_users_email` (`email`),
+  ADD UNIQUE KEY `uq_users_supplier` (`supplier_id`);
 
 --
 -- Indexes for table `user_roles`
@@ -702,6 +749,12 @@ ALTER TABLE `user_roles`
 --
 ALTER TABLE `alert_notifications`
   MODIFY `id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=72;
+
+--
+-- AUTO_INCREMENT for table `alert_notification_reads`
+--
+ALTER TABLE `alert_notification_reads`
+  MODIFY `id` bigint(20) NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT for table `cashier_transactions`
@@ -726,6 +779,12 @@ ALTER TABLE `menu_packages`
 --
 ALTER TABLE `package_components`
   MODIFY `id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=55;
+
+--
+-- AUTO_INCREMENT for table `password_reset_tokens`
+--
+ALTER TABLE `password_reset_tokens`
+  MODIFY `id` bigint(20) NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT for table `roles`
@@ -776,6 +835,13 @@ ALTER TABLE `alert_notifications`
   ADD CONSTRAINT `fk_alert_sku` FOREIGN KEY (`item_sku`) REFERENCES `items` (`sku`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 --
+-- Constraints for table `alert_notification_reads`
+--
+ALTER TABLE `alert_notification_reads`
+  ADD CONSTRAINT `fk_alert_read_alert` FOREIGN KEY (`alert_id`) REFERENCES `alert_notifications` (`id`),
+  ADD CONSTRAINT `fk_alert_read_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
+
+--
 -- Constraints for table `cashier_transactions`
 --
 ALTER TABLE `cashier_transactions`
@@ -813,6 +879,12 @@ ALTER TABLE `stock_movements`
   ADD CONSTRAINT `fk_stock_movements_sku` FOREIGN KEY (`item_sku`) REFERENCES `items` (`sku`) ON UPDATE CASCADE;
 
 --
+-- Constraints for table `password_reset_tokens`
+--
+ALTER TABLE `password_reset_tokens`
+  ADD CONSTRAINT `fk_password_reset_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
+
+--
 -- Constraints for table `stock_opnames`
 --
 ALTER TABLE `stock_opnames`
@@ -830,6 +902,13 @@ ALTER TABLE `supplier_item_prices`
 ALTER TABLE `user_roles`
   ADD CONSTRAINT `fk_user_role_role` FOREIGN KEY (`role_id`) REFERENCES `roles` (`id`),
   ADD CONSTRAINT `fk_user_role_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `users`
+--
+ALTER TABLE `users`
+  ADD CONSTRAINT `fk_users_supplier` FOREIGN KEY (`supplier_id`) REFERENCES `suppliers` (`id`);
+SET FOREIGN_KEY_CHECKS = 1;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

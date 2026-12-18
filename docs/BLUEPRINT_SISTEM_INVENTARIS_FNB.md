@@ -145,4 +145,4 @@ Perluasan ke multi-gudang, purchase order, penerimaan bertahap, approval dokumen
 3. Jalankan `run-local.ps1` dari Windows atau `mvn spring-boot:run`.
 4. Buat administrator pertama pada dialog setup jika tabel `users` masih kosong.
 
-Database default adalah `jdbc:mariadb://localhost:3306/inventory_db?serverTimezone=UTC`. Jangan menjalankan migrasi Flyway lama pada database ini.
+Database default adalah `jdbc:mariadb://localhost:3306/inventory_db?serverTimezone=UTC`. Impor `inventory_db.sql` secara manual dan biarkan Hibernate memvalidasi skema (`ddl-auto=validate`).
